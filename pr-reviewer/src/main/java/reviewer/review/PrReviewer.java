@@ -5,6 +5,7 @@ import reviewer.diff.DiffChunker;
 import reviewer.github.ChangedFile;
 import reviewer.github.PullRequest;
 import reviewer.llm.LocalModel;
+import reviewer.llm.ModelReply;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,10 +44,11 @@ public class PrReviewer {
         DiffChunker.Plan plan = chunker.plan(files);
         List<String> problems = new ArrayList<>();
         List<ChunkReview> results = new ArrayList<>();
+        Map<String, String> thinking = new LinkedHashMap<>();
 
         if (plan.chunks().isEmpty()) {
             return new Review(pr, modelName, "Nothing to review: no file in this PR has a readable diff.",
-                    List.of(), 0, 0, plan.skipped(), problems);
+                    List.of(), 0, 0, plan.skipped(), problems, thinking);
         }
         progress.accept(plan.reviewedLines() + " changed lines to review, in " + plan.chunks().size()
                 + (plan.chunks().size() == 1 ? " piece." : " pieces."));
@@ -56,7 +58,11 @@ public class PrReviewer {
                     + chunk.changedLines() + " changed lines)...");
             long started = System.nanoTime();
             try {
-                String answer = model.chat(ReviewPrompt.SYSTEM_PROMPT, ReviewPrompt.userMessage(pr, chunk));
+                ModelReply reply = model.chat(ReviewPrompt.SYSTEM_PROMPT, ReviewPrompt.userMessage(pr, chunk));
+                if (reply.hasThinking()) {
+                    thinking.put(capitalise(chunk.label()), reply.thinking());
+                }
+                String answer = reply.content();
                 ChunkReview result = ReviewParser.parse(answer, chunk);
                 if (!result.parsed()) {
                     problems.add("The model's answer for " + chunk.label()
@@ -71,12 +77,14 @@ public class PrReviewer {
             progress.accept(String.format("  done in %.0f s", (System.nanoTime() - started) / 1e9));
         }
 
-        return new Review(pr, modelName, summarise(results, problems), merge(results),
-                plan.chunks().size(), plan.reviewedLines(), plan.skipped(), problems);
+        String summary = summarise(results, problems, thinking);
+        return new Review(pr, modelName, summary, merge(results),
+                plan.chunks().size(), plan.reviewedLines(), plan.skipped(), problems, thinking);
     }
 
     /** One piece: use its summary. Several: ask the model for one summary of all of them. */
-    private String summarise(List<ChunkReview> results, List<String> problems) throws InterruptedException {
+    private String summarise(List<ChunkReview> results, List<String> problems, Map<String, String> thinking)
+            throws InterruptedException {
         List<String> summaries = results.stream().map(ChunkReview::summary).filter(s -> !s.isBlank()).toList();
         if (summaries.isEmpty()) {
             return "(No summary: the model gave none.)";
@@ -90,13 +98,21 @@ public class PrReviewer {
             all.append("Part ").append(i + 1).append(": ").append(summaries.get(i)).append("\n\n");
         }
         try {
-            return model.chat(ReviewPrompt.SUMMARY_PROMPT, all.toString()).strip();
+            ModelReply reply = model.chat(ReviewPrompt.SUMMARY_PROMPT, all.toString());
+            if (reply.hasThinking()) {
+                thinking.put("Overall summary", reply.thinking());
+            }
+            return reply.content().strip();
         } catch (InterruptedException e) {
             throw e;
         } catch (Exception e) {
             problems.add("Couldn't write the overall summary: " + e.getMessage());
             return String.join("\n\n", summaries);
         }
+    }
+
+    private static String capitalise(String label) {
+        return Character.toUpperCase(label.charAt(0)) + label.substring(1);
     }
 
     /** Puts all findings together, worst first, dropping exact repeats. */

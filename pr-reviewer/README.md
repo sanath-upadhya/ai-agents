@@ -2,7 +2,7 @@
 
 A Java program that reviews a GitHub pull request with a model running on your own Mac, through Ollama. Nothing goes to a cloud model: the diff is read from GitHub and sent to `localhost`.
 
-It prints a review with a summary, likely bugs and risky spots, each with a file and line, and saves a copy in `reviews/`. It only writes to GitHub if you add `--post-comment`.
+It prints a review with a summary, likely bugs and risky spots, each with a file and line, and saves a copy in `reviews/`, with the model's thinking in a second file next to it. It only writes to GitHub if you add `--post-comment`.
 
 ## How it works
 
@@ -26,7 +26,7 @@ This is a fixed pipeline, not a tool-calling loop like the first agent. The prog
 | `github/GitHubClient.java` | Reads the PR; posts the comment only with `--post-comment` |
 | `diff/NumberedPatch.java` | Numbers diff lines |
 | `diff/DiffChunker.java` | Splits big PRs |
-| `llm/OllamaClient.java` | Talks to Ollama on your Mac |
+| `llm/OllamaClient.java` | Talks to Ollama on your Mac, and streams the thinking with `--show-thinking` |
 | `review/ReviewPrompt.java` | The model's instructions |
 | `review/ReviewParser.java` | Reads and checks the model's answer |
 | `review/PrReviewer.java` | The pipeline |
@@ -44,6 +44,21 @@ export GITHUB_TOKEN=github_pat_...        # fine-grained token: Pull requests (r
 mvn -q compile exec:java -Dexec.args="sanath-upadhya/churn-of-ages#42"
 mvn -q compile exec:java -Dexec.args="https://github.com/owner/repo/pull/42"
 ```
+
+## See the model's thinking
+
+Qwen (and Cascade 3) reason before they answer. Ollama returns that reasoning separately from the review, and the reviewer keeps it:
+
+- **Always saved:** each run writes `reviews/<owner>_<repo>_pr<N>_thinking.md`, with one section per piece reviewed (and one for the overall summary on a split PR).
+- **Live, if you ask:** add `--show-thinking` and the thinking scrolls by in Terminal while the model works, so you can see it's making progress.
+
+```bash
+mvn -q compile exec:java -Dexec.args="owner/repo#42 --show-thinking"
+```
+
+The thinking goes to stderr like the progress lines, so the review itself on stdout stays clean. It's a working draft and can include ideas the model later dropped. It is never posted to GitHub, even with `--post-comment`. With `REVIEW_THINK=false` there is no thinking, and no thinking file.
+
+## Post the review on the PR
 
 To also post the review as a comment on the PR (this writes to GitHub, and the token then needs Pull requests: read and write):
 

@@ -9,6 +9,6 @@ import java.io.IOException;
  */
 public interface LocalModel {
 
-    /** Sends a system prompt and a user message, returns the model's final answer text. */
-    String chat(String systemPrompt, String userMessage) throws IOException, InterruptedException;
+    /** Sends a system prompt and a user message, returns the model's answer and its thinking. */
+    ModelReply chat(String systemPrompt, String userMessage) throws IOException, InterruptedException;
 }

@@ -22,10 +22,12 @@ import java.util.regex.Pattern;
  * <pre>
  *   mvn -q compile exec:java -Dexec.args="sanath-upadhya/churn-of-ages#42"
  *   mvn -q compile exec:java -Dexec.args="https://github.com/owner/repo/pull/42"
+ *   mvn -q compile exec:java -Dexec.args="owner/repo#42 --show-thinking"
  *   mvn -q compile exec:java -Dexec.args="owner/repo#42 --post-comment"
  * </pre>
  *
- * By default it only READS from GitHub and prints the review (and saves a copy in reviews/).
+ * By default it only READS from GitHub and prints the review. It saves a copy in reviews/,
+ * plus the model's thinking in a second file next to it.
  * It writes to GitHub only when you add --post-comment.
  */
 public class PrReviewerAgent {
@@ -34,7 +36,7 @@ public class PrReviewerAgent {
     private static final Pattern URL_FORM = Pattern.compile("^https://github\\.com/([\\w.-]+/[\\w.-]+)/pull/(\\d+)\\S*$");
 
     /** The PR to review, plus the options from the command line. */
-    record Args(String repo, int number, boolean postComment, String model) {
+    record Args(String repo, int number, boolean postComment, String model, boolean showThinking) {
     }
 
     public static void main(String[] argv) throws Exception {
@@ -44,8 +46,9 @@ public class PrReviewerAgent {
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
             System.err.println("""
-                    Usage:  mvn -q compile exec:java -Dexec.args="owner/repo#123 [--post-comment] [--model NAME]"
+                    Usage:  mvn -q compile exec:java -Dexec.args="owner/repo#123 [--show-thinking] [--post-comment] [--model NAME]"
                       owner/repo#123      the PR to review (a github.com PR link works too)
+                      --show-thinking     print the model's thinking live while it works
                       --post-comment      ALSO post the review as a comment on the PR (writes to GitHub)
                       --model NAME        use a different Ollama model for this run""");
             System.exit(2);
@@ -61,7 +64,12 @@ public class PrReviewerAgent {
         }
 
         GitHubClient github = new GitHubClient(settings.githubApiUrl(), settings.githubToken());
-        int exit = run(args, settings, github, new OllamaClient(settings), Path.of("reviews"));
+        // With --show-thinking, the model's reasoning is printed as it arrives. It goes to
+        // stderr, like the progress lines, so the review on stdout stays clean.
+        OllamaClient model = args.showThinking()
+                ? new OllamaClient(settings, text -> { System.err.print(text); System.err.flush(); })
+                : new OllamaClient(settings);
+        int exit = run(args, settings, github, model, Path.of("reviews"));
         System.exit(exit);
     }
 
@@ -87,6 +95,13 @@ public class PrReviewerAgent {
         Files.writeString(saved, markdown);
         System.err.println("Saved a copy to " + saved);
 
+        String thinking = ReviewFormatter.thinkingMarkdown(review);
+        if (thinking != null) {
+            Path thinkingFile = outDir.resolve(args.repo().replace('/', '_') + "_pr" + args.number() + "_thinking.md");
+            Files.writeString(thinkingFile, thinking);
+            System.err.println("Saved the model's thinking to " + thinkingFile);
+        }
+
         // 2. Only with --post-comment: write it to GitHub.
         if (args.postComment()) {
             boolean nothingReviewed = review.pieces() == 0 || review.problems().size() >= review.pieces();
@@ -103,12 +118,14 @@ public class PrReviewerAgent {
     static Args parse(String[] argv) {
         String target = null;
         boolean post = false;
+        boolean showThinking = false;
         String model = null;
         List<String> rest = new ArrayList<>(List.of(argv));
         for (int i = 0; i < rest.size(); i++) {
             String a = rest.get(i);
             switch (a) {
                 case "--post-comment" -> post = true;
+                case "--show-thinking" -> showThinking = true;
                 case "--model" -> {
                     if (i + 1 >= rest.size()) {
                         throw new IllegalArgumentException("--model needs a name after it.");
@@ -132,7 +149,7 @@ public class PrReviewerAgent {
         for (Pattern p : List.of(SHORT_FORM, URL_FORM)) {
             Matcher m = p.matcher(target);
             if (m.matches()) {
-                return new Args(m.group(1), Integer.parseInt(m.group(2)), post, model);
+                return new Args(m.group(1), Integer.parseInt(m.group(2)), post, model, showThinking);
             }
         }
         throw new IllegalArgumentException("I don't recognise \"" + target + "\". Use owner/repo#123 or a PR link.");

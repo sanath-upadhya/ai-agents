@@ -3,9 +3,12 @@ package reviewer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import reviewer.llm.ModelReply;
 import reviewer.llm.OllamaClient;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,8 +27,10 @@ class OllamaClientTest {
                  "content":"<think>let me look</think>{\\"summary\\":\\"ok\\",\\"findings\\":[]}",
                  "thinking":"separate reasoning field"},"done":true,"done_reason":"stop"}"""))) {
 
-            String answer = new OllamaClient(settingsFor(ollama.url())).chat("system text", "user text");
-            assertEquals("{\"summary\":\"ok\",\"findings\":[]}", answer);
+            ModelReply reply = new OllamaClient(settingsFor(ollama.url())).chat("system text", "user text");
+            assertEquals("{\"summary\":\"ok\",\"findings\":[]}", reply.content());
+            assertEquals("separate reasoning field\n\nlet me look", reply.thinking(),
+                    "keeps both the thinking field and any inline <think> block");
 
             FakeServer.Request req = ollama.requests.get(0);
             assertEquals("POST", req.method());
@@ -61,5 +66,47 @@ class OllamaClientTest {
         IOException e = assertThrows(IOException.class,
                 () -> new OllamaClient(settingsFor(deadUrl)).chat("s", "u"));
         assertTrue(e.getMessage().contains("Is the Ollama app running"), e.getMessage());
+    }
+
+    @Test
+    void streamsThinkingLiveWhenAsked() throws Exception {
+        String ndjson = String.join("\n",
+                "{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"thinking\":\"First I read \"},\"done\":false}",
+                "{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"thinking\":\"the diff.\"},\"done\":false}",
+                "{\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"summary\\\":\"},\"done\":false}",
+                "{\"message\":{\"role\":\"assistant\",\"content\":\"\\\"ok\\\",\\\"findings\\\":[]}\"},\"done\":false}",
+                "{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"done_reason\":\"stop\"}");
+        try (FakeServer ollama = new FakeServer(req -> FakeServer.Response.ok(ndjson))) {
+            List<String> printed = new ArrayList<>();
+            ModelReply reply = new OllamaClient(settingsFor(ollama.url()), printed::add).chat("s", "u");
+
+            assertTrue(new ObjectMapper().readTree(ollama.requests.get(0).body()).path("stream").asBoolean(),
+                    "asks Ollama to stream");
+            assertEquals("{\"summary\":\"ok\",\"findings\":[]}", reply.content());
+            assertEquals("First I read the diff.", reply.thinking());
+            assertEquals(List.of("\n--- Model thinking ---\n", "First I read ", "the diff.", "\n--- End of thinking ---\n"),
+                    printed, "thinking is printed piece by piece as it arrives");
+        }
+    }
+
+    @Test
+    void doesNotStreamWithoutTheFlag() throws Exception {
+        try (FakeServer ollama = new FakeServer(req -> FakeServer.Response.ok(
+                "{\"message\":{\"content\":\"ok\"},\"done\":true}"))) {
+            ModelReply reply = new OllamaClient(settingsFor(ollama.url())).chat("s", "u");
+            assertFalse(new ObjectMapper().readTree(ollama.requests.get(0).body()).path("stream").asBoolean(true));
+            assertEquals("", reply.thinking());
+            assertFalse(reply.hasThinking());
+        }
+    }
+
+    @Test
+    void reportsAnErrorThatArrivesMidStream() throws Exception {
+        String ndjson = "{\"message\":{\"thinking\":\"hmm\"},\"done\":false}\n{\"error\":\"out of memory\"}";
+        try (FakeServer ollama = new FakeServer(req -> FakeServer.Response.ok(ndjson))) {
+            IOException e = assertThrows(IOException.class,
+                    () -> new OllamaClient(settingsFor(ollama.url()), text -> { }).chat("s", "u"));
+            assertTrue(e.getMessage().contains("out of memory"), e.getMessage());
+        }
     }
 }
