@@ -1,0 +1,64 @@
+package reviewer;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import reviewer.llm.OllamaClient;
+
+import java.io.IOException;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class OllamaClientTest {
+
+    static Settings settingsFor(String ollamaUrl) {
+        return Settings.from(Map.of("OLLAMA_URL", ollamaUrl, "REVIEW_MODEL", "test-model",
+                "REVIEW_CONTEXT_TOKENS", "16384"));
+    }
+
+    @Test
+    void sendsTheRightRequestAndDropsInlineThinking() throws Exception {
+        try (FakeServer ollama = new FakeServer(req -> FakeServer.Response.ok("""
+                {"model":"test-model","message":{"role":"assistant",
+                 "content":"<think>let me look</think>{\\"summary\\":\\"ok\\",\\"findings\\":[]}",
+                 "thinking":"separate reasoning field"},"done":true,"done_reason":"stop"}"""))) {
+
+            String answer = new OllamaClient(settingsFor(ollama.url())).chat("system text", "user text");
+            assertEquals("{\"summary\":\"ok\",\"findings\":[]}", answer);
+
+            FakeServer.Request req = ollama.requests.get(0);
+            assertEquals("POST", req.method());
+            assertEquals("/api/chat", req.pathAndQuery());
+            JsonNode body = new ObjectMapper().readTree(req.body());
+            assertEquals("test-model", body.path("model").asText());
+            assertFalse(body.path("stream").asBoolean(true));
+            assertTrue(body.path("think").asBoolean());
+            assertEquals(16384, body.path("options").path("num_ctx").asInt());
+            assertEquals(0.95, body.path("options").path("top_p").asDouble(), 1e-9);
+            assertEquals("system", body.path("messages").get(0).path("role").asText());
+            assertEquals("user text", body.path("messages").get(1).path("content").asText());
+        }
+    }
+
+    @Test
+    void explainsAMissingModel() throws Exception {
+        try (FakeServer ollama = new FakeServer(req ->
+                new FakeServer.Response(404, "{\"error\":\"model 'test-model' not found\"}"))) {
+            IOException e = assertThrows(IOException.class,
+                    () -> new OllamaClient(settingsFor(ollama.url())).chat("s", "u"));
+            assertTrue(e.getMessage().contains("ollama list"), e.getMessage());
+        }
+    }
+
+    @Test
+    void explainsWhenOllamaIsNotRunning() throws Exception {
+        String deadUrl;
+        try (FakeServer gone = new FakeServer(req -> FakeServer.Response.ok("{}"))) {
+            deadUrl = gone.url();
+        } // closed: nothing listens there now
+        IOException e = assertThrows(IOException.class,
+                () -> new OllamaClient(settingsFor(deadUrl)).chat("s", "u"));
+        assertTrue(e.getMessage().contains("Is the Ollama app running"), e.getMessage());
+    }
+}
