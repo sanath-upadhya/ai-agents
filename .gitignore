@@ -1,0 +1,5 @@
+target/
+reviews/
+.idea/
+*.iml
+.DS_Store
