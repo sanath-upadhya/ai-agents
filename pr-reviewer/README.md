@@ -38,7 +38,8 @@ You need Java 21+, Maven, Ollama with a model pulled (see the setup guide), and 
 
 ```bash
 export GITHUB_TOKEN=github_pat_...        # fine-grained token: Pull requests (read) on the repos you review
-export REVIEW_MODEL=nemotron-cascade3     # the name you gave the model in Ollama
+# The default model is qwen3.8:27b (ollama pull qwen3.8:27b). To use another:
+# export REVIEW_MODEL=nemotron-cascade3
 
 mvn -q compile exec:java -Dexec.args="sanath-upadhya/churn-of-ages#42"
 mvn -q compile exec:java -Dexec.args="https://github.com/owner/repo/pull/42"
@@ -56,16 +57,25 @@ mvn -q compile exec:java -Dexec.args="owner/repo#42 --post-comment"
 |---|---|---|
 | `GITHUB_TOKEN` | (none) | Needed for private repos and to avoid GitHub's low anonymous rate limit |
 | `OLLAMA_URL` | `http://localhost:11434` | Where Ollama listens |
-| `REVIEW_MODEL` | `nemotron-cascade3` | Ollama model name (`--model` overrides it for one run) |
+| `REVIEW_MODEL` | `qwen3.8:27b` | Ollama model name (`--model` overrides it for one run) |
 | `REVIEW_CONTEXT_TOKENS` | `32768` | How much the model may read at once (Ollama's `num_ctx`) |
 | `REVIEW_THINK` | `true` | Let the model reason first: slower, usually better |
-| `REVIEW_TEMPERATURE` | `1.0` | NVIDIA's suggested value for this model |
-| `REVIEW_TOP_P` | `0.95` | NVIDIA's suggested value for this model |
+| `REVIEW_TEMPERATURE` | `1.0` | Qwen's suggested value with thinking on |
+| `REVIEW_TOP_P` | `0.95` | Qwen's suggested value with thinking on |
+| `REVIEW_TOP_K` | `20` | Qwen's suggested value with thinking on |
 | `REVIEW_MAX_LINES_WHOLE` | `1000` | Review in one go up to this many changed lines |
 | `REVIEW_MAX_LINES_PER_CHUNK` | `600` | Piece size for bigger PRs |
 | `REVIEW_TIMEOUT_SECONDS` | `900` | Give up on a piece after this long |
 
-The line limits are estimates, not measured values for this model. Tune them on your own PRs: if reviews of big pieces feel thin, lower them.
+The line limits are estimates, not measured values for any model. Tune them on your own PRs: if reviews of big pieces feel thin, lower them.
+
+## Which model
+
+The default is Qwen 3.8 27B (`qwen3.8:27b`, about 19 GB at 4-bit), published in Ollama's own library. It scores a little higher than Nemotron Cascade 3 on coding tests and reasons through every word with all 27B parameters, at the cost of speed.
+
+Nemotron Cascade 3 is the faster alternative: also about 19 GB, but only 3B of its parameters work per step. See the setup guide for how to install it, then run with `--model nemotron-cascade3`.
+
+Both models were picked from coding-agent benchmarks, not code-review tests, so compare them on a few of your own PRs.
 
 ## Tests
 

@@ -36,6 +36,7 @@ class OllamaClientTest {
             assertTrue(body.path("think").asBoolean());
             assertEquals(16384, body.path("options").path("num_ctx").asInt());
             assertEquals(0.95, body.path("options").path("top_p").asDouble(), 1e-9);
+            assertEquals(20, body.path("options").path("top_k").asInt());
             assertEquals("system", body.path("messages").get(0).path("role").asText());
             assertEquals("user text", body.path("messages").get(1).path("content").asText());
         }

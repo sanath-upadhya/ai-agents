@@ -15,8 +15,9 @@ import java.util.Map;
  * @param model             the Ollama model name to review with
  * @param contextTokens     how much text the model may read at once (Ollama's num_ctx)
  * @param think             let the model reason before answering (slower, usually better reviews)
- * @param temperature       how adventurous the model's wording is; NVIDIA suggests 1.0 for this model
- * @param topP              NVIDIA suggests 0.95 for this model
+ * @param temperature       how adventurous the model's wording is; Qwen suggests 1.0 with thinking on
+ * @param topP              Qwen suggests 0.95 with thinking on
+ * @param topK              only pick from the model's top K next words; Qwen suggests 20
  * @param maxLinesWhole     review the whole PR in one go when it changes at most this many lines
  * @param maxLinesPerChunk  above that, split the PR into pieces of about this many changed lines
  * @param requestTimeoutSec how long to wait for the model before giving up on one piece
@@ -30,11 +31,12 @@ public record Settings(
         boolean think,
         double temperature,
         double topP,
+        int topK,
         int maxLinesWhole,
         int maxLinesPerChunk,
         int requestTimeoutSec) {
 
-    public static final String DEFAULT_MODEL = "nemotron-cascade3";
+    public static final String DEFAULT_MODEL = "qwen3.8:27b";
 
     /** Reads the settings from environment variables, falling back to the defaults. */
     public static Settings fromEnv() {
@@ -51,6 +53,7 @@ public record Settings(
                 Boolean.parseBoolean(env.getOrDefault("REVIEW_THINK", "true")),
                 doubleOf(env, "REVIEW_TEMPERATURE", 1.0),
                 doubleOf(env, "REVIEW_TOP_P", 0.95),
+                intOf(env, "REVIEW_TOP_K", 20),
                 intOf(env, "REVIEW_MAX_LINES_WHOLE", 1000),
                 intOf(env, "REVIEW_MAX_LINES_PER_CHUNK", 600),
                 intOf(env, "REVIEW_TIMEOUT_SECONDS", 900));
@@ -59,7 +62,7 @@ public record Settings(
     /** A copy with a different model, for the --model flag. */
     public Settings withModel(String newModel) {
         return new Settings(githubToken, githubApiUrl, ollamaUrl, newModel, contextTokens, think,
-                temperature, topP, maxLinesWhole, maxLinesPerChunk, requestTimeoutSec);
+                temperature, topP, topK, maxLinesWhole, maxLinesPerChunk, requestTimeoutSec);
     }
 
     private static int intOf(Map<String, String> env, String key, int fallback) {
