@@ -35,6 +35,22 @@ public final class ReviewFormatter {
         return m.toString();
     }
 
+    /**
+     * The model's thinking as its own Markdown file, one section per piece it reviewed.
+     * Returns null when there is no thinking to save.
+     */
+    public static String thinkingMarkdown(Review r) {
+        if (r.thinking().isEmpty()) {
+            return null;
+        }
+        StringBuilder m = new StringBuilder();
+        m.append("# Model thinking for PR #").append(r.pr().number()).append(": ").append(r.pr().title()).append("\n\n");
+        m.append("What ").append(r.model()).append(" reasoned through before writing the review. ")
+                .append("It's a working draft, so it can include ideas the model later dropped.\n\n");
+        r.thinking().forEach((label, text) -> m.append("## ").append(label).append("\n\n").append(text.strip()).append("\n\n"));
+        return m.toString();
+    }
+
     private static void section(StringBuilder m, String heading, List<Finding> findings) {
         m.append("### ").append(heading).append("\n\n");
         if (findings.isEmpty()) {
