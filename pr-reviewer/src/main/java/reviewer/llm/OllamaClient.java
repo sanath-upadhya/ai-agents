@@ -51,7 +51,8 @@ public class OllamaClient implements LocalModel {
         body.putObject("options")
                 .put("num_ctx", settings.contextTokens())
                 .put("temperature", settings.temperature())
-                .put("top_p", settings.topP());
+                .put("top_p", settings.topP())
+                .put("top_k", settings.topK());
 
         HttpRequest request = HttpRequest.newBuilder(URI.create(settings.ollamaUrl().replaceAll("/+$", "") + "/api/chat"))
                 .timeout(Duration.ofSeconds(settings.requestTimeoutSec()))
