@@ -1,0 +1,68 @@
+package com.example.shop;
+
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class PriceCalculatorGeneratedTest {
+
+    private final PriceCalculator calculator = new PriceCalculator();
+
+    private static BigDecimal usd(String amount) {
+        return new BigDecimal(amount);
+    }
+
+    @Test
+    void subtotalOfEmptyOrderIsZero() {
+        assertEquals(usd("0.00"), calculator.subtotal(List.of()));
+    }
+
+    @Test
+    void subtotalAddsEveryLine() {
+        List<LineItem> items = List.of(new LineItem("MUG", usd("12.50"), 2), new LineItem("PEN", usd("1.99"), 3));
+        assertEquals(usd("30.97"), calculator.subtotal(items));
+    }
+
+    @Test
+    void subtotalRejectsNull() {
+        assertThrows(IllegalArgumentException.class, () -> calculator.subtotal(null));
+    }
+
+    @Test
+    void couponTakesItsPercentOff() {
+        Coupon save10 = new Coupon("SAVE10", 10, usd("20.00"));
+        assertEquals(usd("70.00"), calculator.applyCoupon(usd("80.00"), save10));
+    }
+
+    @Test
+    void couponBelowMinimumSpendDoesNothing() {
+        Coupon save10 = new Coupon("SAVE10", 10, usd("50.00"));
+        assertEquals(usd("40.00"), calculator.applyCoupon(usd("40.00"), save10));
+    }
+
+    @Test
+    void nullCouponMeansNoDiscount() {
+        assertEquals(usd("80.00"), calculator.applyCoupon(usd("80.00"), null));
+    }
+
+    @Test
+    void freeShippingAtThreshold() {
+        assertEquals(usd("0.00"), calculator.shippingFee(usd("50.00"), Region.DOMESTIC));
+    }
+
+    @Test
+    void canadaAlwaysPaysFlatFee() {
+        assertEquals(usd("12.50"), calculator.shippingFee(usd("100.00"), Region.CANADA));
+    }
+
+    @Test
+    void orderTotalAddsShippingToDiscountedSubtotal() {
+        List<LineItem> items = List.of(new LineItem("BOWL", usd("15.00"), 2));
+        Coupon save10 = new Coupon("SAVE10", 10, usd("20.00"));
+        assertEquals(usd("32.99"), calculator.orderTotal(items, save10, Region.DOMESTIC));
+    }
+}
