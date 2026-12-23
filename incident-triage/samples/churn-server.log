@@ -1,0 +1,56 @@
+2026-12-20T18:00:01.463Z  INFO 1 --- [churn] [main] c.s.churn.ChurnApplication             : Starting ChurnApplication v1.8.0 using Java 21.0.5
+2026-12-20T18:00:04.886Z  INFO 1 --- [churn] [main] c.s.churn.ChurnApplication             : Started ChurnApplication in 5.2 seconds (JVM max heap 1024 MB)
+2026-12-20T18:00:05.573Z  INFO 1 --- [churn] [main] c.s.churn.replay.MatchReplayCache      : MatchReplayCache enabled (new in 1.8.0): keeping full replays of finished matches in memory
+2026-12-20T18:00:10.823Z  INFO 1 --- [churn] [ws-exec-4] c.s.churn.match.MatchService           : Match 4400 finished (asuras won), 5 players
+2026-12-20T18:00:12.524Z  INFO 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 319 MB of 1024 MB; replay cache 499 entries
+2026-12-20T18:03:10.551Z  INFO 1 --- [churn] [ws-exec-3] c.s.churn.match.MatchService           : Match 4403 finished (asuras won), 4 players
+2026-12-20T18:06:10.064Z  INFO 1 --- [churn] [ws-exec-1] c.s.churn.match.MatchService           : Match 4406 finished (asuras won), 8 players
+2026-12-20T18:09:10.605Z  INFO 1 --- [churn] [ws-exec-6] c.s.churn.match.MatchService           : Match 4409 finished (asuras won), 7 players
+2026-12-20T18:10:12.239Z  INFO 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 405 MB of 1024 MB; replay cache 4852 entries
+2026-12-20T18:12:10.670Z  INFO 1 --- [churn] [ws-exec-2] c.s.churn.match.MatchService           : Match 4412 finished (asuras won), 7 players
+2026-12-20T18:15:10.295Z  INFO 1 --- [churn] [ws-exec-4] c.s.churn.match.MatchService           : Match 4415 finished (asuras won), 8 players
+2026-12-20T18:18:10.981Z  INFO 1 --- [churn] [ws-exec-7] c.s.churn.match.MatchService           : Match 4418 finished (asuras won), 4 players
+2026-12-20T18:20:12.214Z  INFO 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 494 MB of 1024 MB; replay cache 8950 entries
+2026-12-20T18:21:10.429Z  INFO 1 --- [churn] [ws-exec-7] c.s.churn.match.MatchService           : Match 4421 finished (asuras won), 7 players
+2026-12-20T18:24:10.340Z  INFO 1 --- [churn] [ws-exec-2] c.s.churn.match.MatchService           : Match 4424 finished (asuras won), 6 players
+2026-12-20T18:27:10.061Z  INFO 1 --- [churn] [ws-exec-2] c.s.churn.match.MatchService           : Match 4427 finished (asuras won), 4 players
+2026-12-20T18:30:10.429Z  INFO 1 --- [churn] [ws-exec-4] c.s.churn.match.MatchService           : Match 4430 finished (asuras won), 5 players
+2026-12-20T18:30:12.659Z  INFO 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 588 MB of 1024 MB; replay cache 13208 entries
+2026-12-20T18:33:10.311Z  INFO 1 --- [churn] [ws-exec-5] c.s.churn.match.MatchService           : Match 4433 finished (asuras won), 8 players
+2026-12-20T18:36:10.452Z  INFO 1 --- [churn] [ws-exec-3] c.s.churn.match.MatchService           : Match 4436 finished (asuras won), 5 players
+2026-12-20T18:39:10.213Z  INFO 1 --- [churn] [ws-exec-2] c.s.churn.match.MatchService           : Match 4439 finished (asuras won), 4 players
+2026-12-20T18:40:12.615Z  INFO 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 657 MB of 1024 MB; replay cache 17648 entries
+2026-12-20T18:42:10.138Z  INFO 1 --- [churn] [ws-exec-8] c.s.churn.match.MatchService           : Match 4442 finished (asuras won), 8 players
+2026-12-20T18:45:10.162Z  INFO 1 --- [churn] [ws-exec-4] c.s.churn.match.MatchService           : Match 4445 finished (asuras won), 5 players
+2026-12-20T18:48:10.111Z  INFO 1 --- [churn] [ws-exec-1] c.s.churn.match.MatchService           : Match 4448 finished (asuras won), 4 players
+2026-12-20T18:50:12.757Z  INFO 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 743 MB of 1024 MB; replay cache 22096 entries
+2026-12-20T18:51:10.502Z  INFO 1 --- [churn] [ws-exec-7] c.s.churn.match.MatchService           : Match 4451 finished (asuras won), 8 players
+2026-12-20T18:54:10.572Z  INFO 1 --- [churn] [ws-exec-4] c.s.churn.match.MatchService           : Match 4454 finished (asuras won), 7 players
+2026-12-20T18:56:13.766Z  WARN 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 794 MB of 1024 MB (above 75%); replay cache 24684 entries, no eviction configured
+2026-12-20T18:57:10.456Z  INFO 1 --- [churn] [ws-exec-5] c.s.churn.match.MatchService           : Match 4457 finished (asuras won), 7 players
+2026-12-20T19:00:10.370Z  INFO 1 --- [churn] [ws-exec-3] c.s.churn.match.MatchService           : Match 4460 finished (asuras won), 4 players
+2026-12-20T19:00:12.141Z  INFO 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 821 MB of 1024 MB; replay cache 26354 entries
+2026-12-20T19:00:13.912Z  WARN 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 821 MB of 1024 MB (above 75%); replay cache 26354 entries, no eviction configured
+2026-12-20T19:03:10.486Z  INFO 1 --- [churn] [ws-exec-1] c.s.churn.match.MatchService           : Match 4463 finished (asuras won), 4 players
+2026-12-20T19:04:13.319Z  WARN 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 860 MB of 1024 MB (above 75%); replay cache 28248 entries, no eviction configured
+2026-12-20T19:06:10.326Z  INFO 1 --- [churn] [ws-exec-2] c.s.churn.match.MatchService           : Match 4466 finished (asuras won), 6 players
+2026-12-20T19:08:13.559Z  WARN 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 890 MB of 1024 MB (above 75%); replay cache 29848 entries, no eviction configured
+2026-12-20T19:08:15.754Z  WARN 1 --- [churn] [ws-exec-3] c.s.churn.net.GameSocketHandler        : Broadcast to lobby took 1653 ms (slow)
+2026-12-20T19:09:10.360Z  INFO 1 --- [churn] [ws-exec-3] c.s.churn.match.MatchService           : Match 4469 finished (asuras won), 6 players
+2026-12-20T19:10:12.484Z  INFO 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 912 MB of 1024 MB; replay cache 30640 entries
+2026-12-20T19:10:15.892Z  WARN 1 --- [churn] [ws-exec-3] c.s.churn.net.GameSocketHandler        : Broadcast to lobby took 1059 ms (slow)
+2026-12-20T19:12:10.678Z  INFO 1 --- [churn] [ws-exec-1] c.s.churn.match.MatchService           : Match 4472 finished (asuras won), 8 players
+2026-12-20T19:12:13.391Z  WARN 1 --- [churn] [stats-1] c.s.churn.ops.HeapReporter             : Heap used 928 MB of 1024 MB (above 75%); replay cache 31633 entries, no eviction configured
+2026-12-20T19:12:15.596Z  WARN 1 --- [churn] [ws-exec-3] c.s.churn.net.GameSocketHandler        : Broadcast to lobby took 1676 ms (slow)
+2026-12-20T19:13:30.073Z ERROR 1 --- [churn] [ws-exec-5] c.s.churn.net.GameSocketHandler        : Unhandled error in WebSocket session 7f3c2a91
+java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3541)
+	at com.sanath.churn.replay.MatchReplay.appendFrame(MatchReplay.java:61)
+	at com.sanath.churn.replay.MatchReplayCache.record(MatchReplayCache.java:44)
+	at com.sanath.churn.match.MatchService.onTick(MatchService.java:203)
+2026-12-20T19:13:34.082Z ERROR 1 --- [churn] [ws-exec-2] c.s.churn.net.GameSocketHandler        : Unhandled error in WebSocket session 19be00c4
+java.lang.OutOfMemoryError: Java heap space
+2026-12-20T19:13:39.092Z ERROR 1 --- [churn] [scheduling-1] o.s.s.s.TaskUtils$LoggingErrorHandler  : Unexpected error occurred in scheduled task
+java.lang.OutOfMemoryError: GC overhead limit exceeded
+2026-12-20T19:14:00.654Z  INFO 1 --- [churn] [main] c.s.churn.ChurnApplication             : Starting ChurnApplication v1.8.0 using Java 21.0.5
+2026-12-20T19:14:04.118Z  INFO 1 --- [churn] [main] c.s.churn.ChurnApplication             : Started ChurnApplication in 5.4 seconds (JVM max heap 1024 MB)
