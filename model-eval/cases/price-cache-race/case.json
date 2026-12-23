@@ -1,0 +1,26 @@
+{
+  "title": "Cache instrument prices in memory",
+  "description": "The booking screen calls the price feed on every keystroke. This keeps the last price per instrument in memory.",
+  "expected": [
+    {
+      "id": "unsafe-map",
+      "file": "src/main/java/com/acme/oms/pricing/PriceCache.java",
+      "lines": [
+        12,
+        23
+      ],
+      "category": "concurrency",
+      "severity": "high",
+      "summary": "A plain HashMap in a singleton service is read and written by many request threads at once; use ConcurrentHashMap.computeIfAbsent.",
+      "keywords": [
+        "thread",
+        "concurrent",
+        "race",
+        "synchroniz",
+        "hashmap is not",
+        "not thread-safe",
+        "computeifabsent"
+      ]
+    }
+  ]
+}

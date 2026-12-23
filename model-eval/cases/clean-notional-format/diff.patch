@@ -1,0 +1,39 @@
+diff --git a/web/src/format/notional.ts b/web/src/format/notional.ts
+new file mode 100644
+--- /dev/null
++++ b/web/src/format/notional.ts
+@@ -0,0 +1,13 @@
++export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'JPY';
++
++const formatters = new Map<CurrencyCode, Intl.NumberFormat>();
++
++/** Formats a notional for display, for example 1234.5 USD -> "$1,234.50". */
++export function formatNotional(value: number, currency: CurrencyCode): string {
++  let formatter = formatters.get(currency);
++  if (!formatter) {
++    formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency });
++    formatters.set(currency, formatter);
++  }
++  return formatter.format(value);
++}
+diff --git a/web/src/format/notional.test.ts b/web/src/format/notional.test.ts
+new file mode 100644
+--- /dev/null
++++ b/web/src/format/notional.test.ts
+@@ -0,0 +1,16 @@
++import { describe, expect, it } from 'vitest';
++import { formatNotional } from './notional';
++
++describe('formatNotional', () => {
++  it('formats dollars with two decimals', () => {
++    expect(formatNotional(1234.5, 'USD')).toBe('$1,234.50');
++  });
++
++  it('formats yen without decimals', () => {
++    expect(formatNotional(1234, 'JPY')).toBe('¥1,234');
++  });
++
++  it('keeps the minus sign for negative values', () => {
++    expect(formatNotional(-50, 'EUR')).toBe('-€50.00');
++  });
++});

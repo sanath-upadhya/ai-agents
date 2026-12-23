@@ -1,0 +1,34 @@
+diff --git a/src/main/java/com/acme/oms/imports/TradeCsvImporter.java b/src/main/java/com/acme/oms/imports/TradeCsvImporter.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/acme/oms/imports/TradeCsvImporter.java
+@@ -0,0 +1,29 @@
++package com.acme.oms.imports;
++
++import org.springframework.stereotype.Component;
++
++import java.io.BufferedReader;
++import java.io.IOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.List;
++
++@Component
++public class TradeCsvImporter {
++
++    public List<Trade> importFile(Path path) throws IOException {
++        BufferedReader reader = Files.newBufferedReader(path);
++        String header = reader.readLine();
++        if (header == null || !header.startsWith("trade_id,")) {
++            throw new IllegalArgumentException("Not a trade file: " + path);
++        }
++        List<Trade> trades = new ArrayList<>();
++        String line;
++        while ((line = reader.readLine()) != null) {
++            trades.add(Trade.fromCsv(line));
++        }
++        reader.close();
++        return trades;
++    }
++}

@@ -1,0 +1,29 @@
+{
+  "title": "Server-side paging for the blotter",
+  "description": "The blotter now pages on the server instead of loading every order. Page numbers come from the UI's pager.",
+  "expected": [
+    {
+      "id": "off-by-one",
+      "file": "src/main/java/com/acme/oms/order/OrderPageRepository.java",
+      "lines": [
+        28,
+        28
+      ],
+      "category": "logic",
+      "severity": "medium",
+      "summary": "Page numbers start at 1, so skipping pageNumber * pageSize jumps over the first page; it should skip (pageNumber - 1) * pageSize.",
+      "keywords": [
+        "off-by-one",
+        "off by one",
+        "1-based",
+        "one-based",
+        "starts at 1",
+        "first page",
+        "pagenumber - 1",
+        "pagenumber-1",
+        "skips the first",
+        "skip"
+      ]
+    }
+  ]
+}

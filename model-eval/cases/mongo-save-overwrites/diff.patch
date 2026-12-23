@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/acme/oms/order/OrderStatusUpdater.java b/src/main/java/com/acme/oms/order/OrderStatusUpdater.java
+--- a/src/main/java/com/acme/oms/order/OrderStatusUpdater.java
++++ b/src/main/java/com/acme/oms/order/OrderStatusUpdater.java
+@@ -22,4 +22,12 @@
+         Update update = new Update().set("status", "SETTLED").set("settledAt", settledAt);
+         mongoTemplate.updateFirst(query, update, Order.class);
+     }
++
++    public void markFailed(String orderId, String reason) {
++        Order failed = new Order();
++        failed.setId(orderId);
++        failed.setStatus("FAILED");
++        failed.setFailureReason(reason);
++        mongoTemplate.save(failed);
++    }
+ }

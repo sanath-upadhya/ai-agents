@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/acme/oms/api/OrderController.java b/src/main/java/com/acme/oms/api/OrderController.java
+--- a/src/main/java/com/acme/oms/api/OrderController.java
++++ b/src/main/java/com/acme/oms/api/OrderController.java
+@@ -27,4 +27,9 @@
+         accessService.checkCanEdit(user, id);
+         return orderService.update(id, update);
+     }
++
++    @DeleteMapping("/{id}")
++    public void cancel(@PathVariable String id, Principal user) {
++        orderService.cancel(id, user.getName());
++    }
+ }

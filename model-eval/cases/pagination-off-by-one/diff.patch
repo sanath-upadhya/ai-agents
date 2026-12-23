@@ -1,0 +1,37 @@
+diff --git a/src/main/java/com/acme/oms/order/OrderPageRepository.java b/src/main/java/com/acme/oms/order/OrderPageRepository.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/acme/oms/order/OrderPageRepository.java
+@@ -0,0 +1,32 @@
++package com.acme.oms.order;
++
++import org.springframework.data.domain.Sort;
++import org.springframework.data.mongodb.core.MongoTemplate;
++import org.springframework.data.mongodb.core.query.Query;
++import org.springframework.stereotype.Repository;
++
++import java.util.List;
++
++@Repository
++public class OrderPageRepository {
++
++    private final MongoTemplate mongoTemplate;
++
++    public OrderPageRepository(MongoTemplate mongoTemplate) {
++        this.mongoTemplate = mongoTemplate;
++    }
++
++    /**
++     * One page of orders, newest first.
++     *
++     * @param pageNumber page number as shown in the UI pager, starting at 1
++     * @param pageSize   orders per page
++     */
++    public List<Order> page(int pageNumber, int pageSize) {
++        Query query = new Query()
++                .with(Sort.by(Sort.Direction.DESC, "bookedAt"))
++                .skip((long) pageNumber * pageSize)
++                .limit(pageSize);
++        return mongoTemplate.find(query, Order.class);
++    }
++}

@@ -1,0 +1,27 @@
+{
+  "title": "Search orders by trader",
+  "description": "Adds trader search for the blotter's search box. Results are newest first.",
+  "expected": [
+    {
+      "id": "query-injection",
+      "file": "src/main/java/com/acme/oms/order/OrderSearchRepository.java",
+      "lines": [
+        21,
+        21
+      ],
+      "category": "security",
+      "severity": "high",
+      "summary": "The user's text is concatenated into a MongoDB query string, so a crafted name can change the query (NoSQL injection).",
+      "keywords": [
+        "injection",
+        "concatenat",
+        "user input",
+        "user-controlled",
+        "escape",
+        "criteria",
+        "sanitiz",
+        "untrusted"
+      ]
+    }
+  ]
+}
