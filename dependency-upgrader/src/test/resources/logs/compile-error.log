@@ -1,0 +1,21 @@
+[ERROR] COMPILATION ERROR : 
+[ERROR] {{PROJECT}}/src/main/java/com/example/orders/Order.java:[20,28] cannot find symbol
+  symbol:   method firstNonNull(java.lang.String,java.lang.String)
+  location: class com.google.common.base.Objects
+[ERROR] {{PROJECT}}/src/main/java/com/example/orders/Order.java:[54,23] cannot find symbol
+  symbol:   method toStringHelper(com.example.orders.Order)
+  location: class com.google.common.base.Objects
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile (default-compile) on project orders-sample: Compilation failure: Compilation failure: 
+[ERROR] {{PROJECT}}/src/main/java/com/example/orders/Order.java:[20,28] cannot find symbol
+[ERROR]   symbol:   method firstNonNull(java.lang.String,java.lang.String)
+[ERROR]   location: class com.google.common.base.Objects
+[ERROR] {{PROJECT}}/src/main/java/com/example/orders/Order.java:[54,23] cannot find symbol
+[ERROR]   symbol:   method toStringHelper(com.example.orders.Order)
+[ERROR]   location: class com.google.common.base.Objects
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

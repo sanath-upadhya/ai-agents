@@ -9,5 +9,6 @@ AI agents I'm building, one folder each.
 | [model-eval](model-eval/) | Runs the same test PRs through several local models and scores their reviews: bugs caught, false alarms, speed | Models on my own Mac, through Ollama |
 | [mongo-mcp-server](mongo-mcp-server/) | An MCP server in Java that gives any AI app (Claude Desktop, Claude Code, your own agents) safe, read-only tools for a MongoDB database | Launched by the AI app on your own machine, over stdio |
 | [test-writer](test-writer/) | Writes JUnit tests for a Java class, runs them with Maven and fixes them until they pass, never weakening a test to get there; flags the class as buggy when it contradicts its own Javadoc | A model on my own Mac, through Ollama |
+| [dependency-upgrader](dependency-upgrader/) | Moves a library to a new version in a Maven project, builds it, fixes what breaks round by round, and writes up the change (optionally as a draft PR) | A model on my own Mac, through Ollama |
 
 Each folder has its own README with setup steps and tests.
