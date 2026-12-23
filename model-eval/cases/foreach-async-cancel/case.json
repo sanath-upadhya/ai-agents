@@ -1,0 +1,28 @@
+{
+  "title": "Bulk cancel orders",
+  "description": "Adds cancelOrders so the blotter can cancel a selection of orders in one click.",
+  "expected": [
+    {
+      "id": "foreach-async",
+      "file": "web/src/orders/orderService.ts",
+      "lines": [
+        14,
+        18
+      ],
+      "category": "async",
+      "severity": "high",
+      "summary": "forEach does not wait for async callbacks, so it reports success before any order is cancelled and failures are lost; use for...of or Promise.all.",
+      "keywords": [
+        "foreach",
+        "await",
+        "promise",
+        "not awaited",
+        "fire and forget",
+        "fire-and-forget",
+        "for...of",
+        "for of",
+        "unhandled"
+      ]
+    }
+  ]
+}

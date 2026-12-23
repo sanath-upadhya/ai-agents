@@ -1,0 +1,25 @@
+diff --git a/src/main/java/com/acme/oms/report/AllocationReportService.java b/src/main/java/com/acme/oms/report/AllocationReportService.java
+--- a/src/main/java/com/acme/oms/report/AllocationReportService.java
++++ b/src/main/java/com/acme/oms/report/AllocationReportService.java
+@@ -3,6 +3,7 @@
+ import org.springframework.stereotype.Service;
+ 
+ import java.time.LocalDate;
++import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.stream.Collectors;
+@@ -28,4 +29,13 @@
+                 .map(o -> AllocationRow.of(o, byOrder.getOrDefault(o.getId(), List.of())))
+                 .toList();
+     }
++
++    public List<AllocationRow> rowsForFund(String fundId) {
++        List<AllocationRow> rows = new ArrayList<>();
++        for (Order order : orderRepository.findByFundId(fundId)) {
++            List<Allocation> allocations = allocationRepository.findByOrderId(order.getId());
++            rows.add(AllocationRow.of(order, allocations));
++        }
++        return rows;
++    }
+ }

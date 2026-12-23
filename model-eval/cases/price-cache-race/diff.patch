@@ -1,0 +1,32 @@
+diff --git a/src/main/java/com/acme/oms/pricing/PriceCache.java b/src/main/java/com/acme/oms/pricing/PriceCache.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/acme/oms/pricing/PriceCache.java
+@@ -0,0 +1,27 @@
++package com.acme.oms.pricing;
++
++import org.springframework.stereotype.Service;
++
++import java.math.BigDecimal;
++import java.util.HashMap;
++import java.util.Map;
++
++@Service
++public class PriceCache {
++
++    private final Map<String, BigDecimal> prices = new HashMap<>();
++    private final PriceFeedClient feed;
++
++    public PriceCache(PriceFeedClient feed) {
++        this.feed = feed;
++    }
++
++    public BigDecimal price(String instrumentId) {
++        BigDecimal cached = prices.get(instrumentId);
++        if (cached == null) {
++            cached = feed.latestPrice(instrumentId);
++            prices.put(instrumentId, cached);
++        }
++        return cached;
++    }
++}

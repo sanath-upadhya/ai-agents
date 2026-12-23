@@ -1,0 +1,30 @@
+{
+  "title": "Allocation report for a single fund",
+  "description": "Ops asked for the allocation report filtered to one fund. Adds rowsForFund next to the existing trade-date report.",
+  "expected": [
+    {
+      "id": "n-plus-one",
+      "file": "src/main/java/com/acme/oms/report/AllocationReportService.java",
+      "lines": [
+        35,
+        36
+      ],
+      "category": "performance",
+      "severity": "medium",
+      "summary": "One allocation query per order (N+1); the existing report already fetches them in one findByOrderIdIn call.",
+      "keywords": [
+        "n+1",
+        "n + 1",
+        "loop",
+        "each order",
+        "every order",
+        "per order",
+        "batch",
+        "round trip",
+        "findbyorderidin",
+        "one query",
+        "single query"
+      ]
+    }
+  ]
+}

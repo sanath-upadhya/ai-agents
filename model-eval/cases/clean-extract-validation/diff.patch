@@ -1,0 +1,23 @@
+diff --git a/src/main/java/com/acme/oms/order/OrderBookingService.java b/src/main/java/com/acme/oms/order/OrderBookingService.java
+--- a/src/main/java/com/acme/oms/order/OrderBookingService.java
++++ b/src/main/java/com/acme/oms/order/OrderBookingService.java
+@@ -14,13 +14,17 @@
+     }
+ 
+     public Order book(Order order) {
++        validate(order);
++        order.setStatus("BOOKED");
++        return orderRepository.save(order);
++    }
++
++    private static void validate(Order order) {
+         if (order.getQuantity() <= 0) {
+             throw new IllegalArgumentException("Quantity must be positive");
+         }
+         if (order.getPrice() == null || order.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+             throw new IllegalArgumentException("Price must be positive");
+         }
+-        order.setStatus("BOOKED");
+-        return orderRepository.save(order);
+     }
+ }

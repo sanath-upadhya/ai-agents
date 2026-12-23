@@ -1,0 +1,37 @@
+diff --git a/src/main/java/com/acme/oms/pricing/PricingClientConfig.java b/src/main/java/com/acme/oms/pricing/PricingClientConfig.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/acme/oms/pricing/PricingClientConfig.java
+@@ -0,0 +1,32 @@
++package com.acme.oms.pricing;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.web.client.RestClient;
++
++@Configuration
++public class PricingClientConfig {
++
++    private static final Logger log = LoggerFactory.getLogger(PricingClientConfig.class);
++
++    private static final String PRICING_API_KEY = "prc_9f3a1c7e2b8d4f60a5e1";
++
++    @Bean
++    public RestClient pricingRestClient(@Value("${pricing.base-url}") String baseUrl) {
++        return RestClient.builder()
++                .baseUrl(baseUrl)
++                .defaultHeader("X-Api-Key", PRICING_API_KEY)
++                .requestInterceptor((request, body, execution) -> {
++                    logRequest(request.getURI().toString(), request.getHeaders().getFirst("X-Api-Key"));
++                    return execution.execute(request, body);
++                })
++                .build();
++    }
++
++    private static void logRequest(String uri, String apiKey) {
++        log.info("Calling pricing API {} with key {}", uri, apiKey);
++    }
++}

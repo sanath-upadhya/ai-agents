@@ -1,0 +1,30 @@
+diff --git a/src/main/java/com/acme/oms/order/OrderSearchRepository.java b/src/main/java/com/acme/oms/order/OrderSearchRepository.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/acme/oms/order/OrderSearchRepository.java
+@@ -0,0 +1,25 @@
++package com.acme.oms.order;
++
++import org.springframework.data.domain.Sort;
++import org.springframework.data.mongodb.core.MongoTemplate;
++import org.springframework.data.mongodb.core.query.BasicQuery;
++import org.springframework.stereotype.Repository;
++
++import java.util.List;
++
++@Repository
++public class OrderSearchRepository {
++
++    private final MongoTemplate mongoTemplate;
++
++    public OrderSearchRepository(MongoTemplate mongoTemplate) {
++        this.mongoTemplate = mongoTemplate;
++    }
++
++    /** Orders booked by one trader, newest first. The name is what the user typed in the search box. */
++    public List<Order> findByTrader(String traderName) {
++        BasicQuery query = new BasicQuery("{ 'trader': '" + traderName + "' }");
++        query.with(Sort.by(Sort.Direction.DESC, "bookedAt"));
++        return mongoTemplate.find(query, Order.class);
++    }
++}

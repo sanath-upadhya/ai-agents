@@ -1,0 +1,20 @@
+diff --git a/src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java b/src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java
+--- a/src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java
++++ b/src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java
+@@ -16,6 +16,16 @@
+         if (limit == null) {
+             return CheckResult.pass();
+         }
++        if (isAtLimit(order, limit)) {
++            return CheckResult.block("Quantity limit reached for " + order.getInstrumentId());
++        }
+         return CheckResult.pass();
+     }
++
++    /** Order.getQuantity() and Limit.getMaxQuantity() both return java.lang.Long. */
++    boolean isAtLimit(Order order, Limit limit) {
++        Long booked = order.getQuantity();
++        Long max = limit.getMaxQuantity();
++        return booked == max;
++    }
+ }

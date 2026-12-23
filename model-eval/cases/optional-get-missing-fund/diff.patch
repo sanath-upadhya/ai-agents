@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/acme/oms/fund/FundService.java b/src/main/java/com/acme/oms/fund/FundService.java
+--- a/src/main/java/com/acme/oms/fund/FundService.java
++++ b/src/main/java/com/acme/oms/fund/FundService.java
+@@ -21,4 +21,10 @@
+     public List<Fund> activeFunds() {
+         return fundRepository.findByStatus(FundStatus.ACTIVE);
+     }
++
++    /** Email of the fund's manager, used by the breach alert job. */
++    public String managerEmail(String fundId) {
++        Fund fund = fundRepository.findById(fundId).get();
++        return fund.getManagerEmail();
++    }
+ }

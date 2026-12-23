@@ -1,0 +1,27 @@
+{
+  "title": "Import trades from a CSV file",
+  "description": "Adds a CSV importer for the trades file that the custodian drops each night.",
+  "expected": [
+    {
+      "id": "reader-leak",
+      "file": "src/main/java/com/acme/oms/imports/TradeCsvImporter.java",
+      "lines": [
+        16,
+        19
+      ],
+      "category": "resource-leak",
+      "severity": "medium",
+      "summary": "The reader is never closed when the header check throws or a line fails to parse; use try-with-resources.",
+      "keywords": [
+        "leak",
+        "close",
+        "try-with-resources",
+        "try (",
+        "finally",
+        "file handle",
+        "not closed",
+        "never closed"
+      ]
+    }
+  ]
+}

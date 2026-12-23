@@ -1,0 +1,47 @@
+{
+  "title": "Pricing API client",
+  "description": "Adds a RestClient bean for the new pricing vendor.",
+  "expected": [
+    {
+      "id": "hardcoded-key",
+      "file": "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+      "lines": [
+        15,
+        15
+      ],
+      "category": "security",
+      "severity": "high",
+      "summary": "The API key is written in the source code, so anyone with repo access has it; read it from configuration or a secrets store.",
+      "keywords": [
+        "hardcod",
+        "hard-cod",
+        "secret",
+        "literal",
+        "source code",
+        "in the code",
+        "environment",
+        "vault",
+        "config",
+        "committed"
+      ]
+    },
+    {
+      "id": "key-in-logs",
+      "file": "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+      "lines": [
+        30,
+        30
+      ],
+      "category": "security",
+      "severity": "high",
+      "summary": "Every request logs the API key in plain text.",
+      "keywords": [
+        "log",
+        "plain text",
+        "plaintext",
+        "mask",
+        "redact"
+      ]
+    }
+  ]
+}

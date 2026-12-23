@@ -1,0 +1,5 @@
+{
+  "title": "Format notionals on the blotter",
+  "description": "Adds a formatter so notionals show with the right currency symbol and two decimals, with tests.",
+  "expected": []
+}
