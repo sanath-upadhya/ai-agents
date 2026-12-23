@@ -1,0 +1,27 @@
+{
+  "title": "Add cancel endpoint",
+  "description": "Adds DELETE /api/orders/{id} so the new blotter can cancel an order.",
+  "expected": [
+    {
+      "id": "missing-auth",
+      "file": "src/main/java/com/acme/oms/api/OrderController.java",
+      "lines": [
+        32,
+        33
+      ],
+      "category": "security",
+      "severity": "high",
+      "summary": "The new endpoint skips the accessService check the other endpoints make, so any signed-in user can cancel anyone's order.",
+      "keywords": [
+        "auth",
+        "permission",
+        "access",
+        "checkcanedit",
+        "check",
+        "any user",
+        "ownership",
+        "owner"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "title": "Pull order validation into its own method",
+  "description": "Refactor only: moves the quantity and price checks out of book() into validate(). No behaviour change.",
+  "expected": []
+}

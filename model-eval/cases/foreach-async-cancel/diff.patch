@@ -1,0 +1,24 @@
+diff --git a/web/src/orders/orderService.ts b/web/src/orders/orderService.ts
+--- a/web/src/orders/orderService.ts
++++ b/web/src/orders/orderService.ts
+@@ -1,7 +1,7 @@
+ import { audit } from '../audit';
+ import { orderRepo } from './orderRepo';
+ import { validate } from './validate';
+-import type { BookingResult, Order } from './types';
++import type { BookingResult, CancelResult, Order } from './types';
+ 
+ export async function bookOrder(order: Order): Promise<BookingResult> {
+   validate(order);
+@@ -9,3 +9,11 @@
+   await audit.record('booked', saved.id);
+   return { ok: true, id: saved.id };
+ }
++
++export async function cancelOrders(ids: string[]): Promise<CancelResult> {
++  ids.forEach(async (id) => {
++    await orderRepo.updateStatus(id, 'CANCELLED');
++    await audit.record('cancelled', id);
++  });
++  return { ok: true, cancelled: ids.length };
++}

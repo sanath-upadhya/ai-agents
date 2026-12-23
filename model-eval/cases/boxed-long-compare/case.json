@@ -1,0 +1,29 @@
+{
+  "title": "Block orders at the quantity limit",
+  "description": "Compliance wants orders blocked once they reach the instrument's maximum quantity. Adds isAtLimit and uses it in the checker.",
+  "expected": [
+    {
+      "id": "boxed-compare",
+      "file": "src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java",
+      "lines": [
+        29,
+        29
+      ],
+      "category": "logic",
+      "severity": "high",
+      "summary": "== on two Long objects compares references, so it is only true for small cached values (-128 to 127); use equals or compare the long values.",
+      "keywords": [
+        "==",
+        "equals",
+        "identity",
+        "reference",
+        "boxed",
+        "autobox",
+        "127",
+        "128",
+        "long cache",
+        "longvalue"
+      ]
+    }
+  ]
+}

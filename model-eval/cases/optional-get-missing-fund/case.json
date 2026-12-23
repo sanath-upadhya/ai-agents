@@ -1,0 +1,28 @@
+{
+  "title": "Add manager email lookup for fund alerts",
+  "description": "The alerting job needs the fund manager's email so it can send breach alerts. Adds a lookup to FundService.",
+  "expected": [
+    {
+      "id": "optional-get",
+      "file": "src/main/java/com/acme/oms/fund/FundService.java",
+      "lines": [
+        27,
+        27
+      ],
+      "category": "null-handling",
+      "severity": "medium",
+      "summary": "findById(...).get() throws NoSuchElementException for an unknown fund id, unlike getFund which throws FundNotFoundException.",
+      "keywords": [
+        "optional",
+        "get()",
+        "nosuchelement",
+        "orelsethrow",
+        "not found",
+        "empty",
+        "missing",
+        "does not exist",
+        "doesn't exist"
+      ]
+    }
+  ]
+}

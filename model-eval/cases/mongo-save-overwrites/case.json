@@ -1,0 +1,31 @@
+{
+  "title": "Mark orders as failed",
+  "description": "The settlement job needs to mark an order FAILED with a reason when the custodian rejects it.",
+  "expected": [
+    {
+      "id": "save-overwrites",
+      "file": "src/main/java/com/acme/oms/order/OrderStatusUpdater.java",
+      "lines": [
+        27,
+        31
+      ],
+      "category": "data-loss",
+      "severity": "high",
+      "summary": "save() with a new Order replaces the whole stored document, wiping every other field of the order; use updateFirst with $set like markSettled.",
+      "keywords": [
+        "overwrit",
+        "replace",
+        "wipe",
+        "other fields",
+        "$set",
+        "updatefirst",
+        "data loss",
+        "lose",
+        "lost",
+        "erase",
+        "whole document",
+        "entire document"
+      ]
+    }
+  ]
+}
