@@ -6,5 +6,6 @@ AI agents I'm building, one folder each.
 |---|---|---|
 | [pr-reviewer](pr-reviewer/) | Reviews a GitHub pull request and prints a summary, likely bugs and risky spots, each with a file and line | A model on my own Mac, through Ollama |
 | [pr-review-swarm](pr-review-swarm/) | A team of agents reviews a PR: security, performance, test coverage and correctness specialists, then a lead agent that merges their findings, drops weak ones and writes the verdict | A model on my own Mac, through Ollama |
+| [mongo-mcp-server](mongo-mcp-server/) | An MCP server in Java that gives any AI app (Claude Desktop, Claude Code, your own agents) safe, read-only tools for a MongoDB database | Launched by the AI app on your own machine, over stdio |
 
 Each folder has its own README with setup steps and tests.
