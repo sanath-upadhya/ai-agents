@@ -1,0 +1,4 @@
+[ERROR] Failed to execute goal on project orders-sample: Could not resolve dependencies for project com.example:orders-sample:jar:1.0.0
+[ERROR] dependency: com.google.guava:guava:jar:99.0 (compile)
+[ERROR] 	com.google.guava:guava:jar:99.0 was not found in https://repo.maven.apache.org/maven2 during a previous attempt.
+[ERROR] -> [Help 1]

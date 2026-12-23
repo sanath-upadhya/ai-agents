@@ -1,0 +1,23 @@
+[ERROR] Tests run: 3, Failures: 1, Errors: 1, Skipped: 0, Time elapsed: 0.045 s <<< FAILURE! -- in com.example.orders.OrderBookTest
+[ERROR] com.example.orders.OrderBookTest.ordersWithoutADeskGoToTheDefaultDesk -- Time elapsed: 0.012 s <<< ERROR!
+java.lang.NoSuchMethodError: 'java.lang.Object com.google.common.base.Objects.firstNonNull(java.lang.Object, java.lang.Object)'
+	at com.example.orders.Order.<init>(Order.java:20)
+	at com.example.orders.OrderBookTest.ordersWithoutADeskGoToTheDefaultDesk(OrderBookTest.java:14)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] com.example.orders.OrderBookTest.toStringShowsTheOrder -- Time elapsed: 0.002 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Order{id=A1} ==> expected: <true> but was: <false>
+	at org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:38)
+	at com.example.orders.OrderBookTest.toStringShowsTheOrder(OrderBookTest.java:33)
+
+[ERROR] Failures: 
+[ERROR]   OrderBookTest.toStringShowsTheOrder:33 Order{id=A1} ==> expected: <true> but was: <false>
+[ERROR] Errors: 
+[ERROR]   OrderBookTest.ordersWithoutADeskGoToTheDefaultDesk:14 ? NoSuchMethod 'java.lang.Object com.google.common.base.Objects.firstNonNull(java.lang.Object, java.lang.Object)'
+[ERROR] Tests run: 3, Failures: 1, Errors: 1, Skipped: 0
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.4:test (default-test) on project orders-sample: 
+[ERROR] 
+[ERROR] See {{PROJECT}}/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
