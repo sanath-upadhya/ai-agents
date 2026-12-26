@@ -242,7 +242,7 @@ run_one() {
   if [ "$REDO" = 0 ] && done_already "$dir"; then say "skip: $name on $model (already done)"; return 0; fi
   rm -rf "$dir"; mkdir -p "$dir"
 
-  exec_args=$(printf '%s' "$args" | sed "s#{MODEL}#$model#g; s#{OUT}#$dir#g; s#{QA_REPO}#$QA_REPO#g")
+  exec_args=$(printf '%s' "$args" | sed "s#{MODEL}#$model#g; s#{OUT}#'$dir'#g; s#{QA_REPO}#'$QA_REPO'#g")
   printf 'cd %s && %s -q compile exec:java -Dexec.args="%s"\n' "$folder" "$MVN" "$exec_args" \
     | sed "s#$REPO/##g; s#$HOME#~#g" > "$dir/command.txt"
 
