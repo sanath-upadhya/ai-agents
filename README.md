@@ -12,3 +12,5 @@ AI agents I'm building, one folder each.
 | [dependency-upgrader](dependency-upgrader/) | Moves a library to a new version in a Maven project, builds it, fixes what breaks round by round, and writes up the change (optionally as a draft PR) | A model on my own Mac, through Ollama |
 
 Each folder has its own README with setup steps and tests.
+
+[lab](lab/) runs every agent on several local models in one go (one at a time, unattended) and keeps the answers, thinking, traces and timings, for comparing models on real runs.
