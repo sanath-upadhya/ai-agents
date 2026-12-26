@@ -1,0 +1,5 @@
+The asura wave timer is handled in `web/src/raid/RaidScreen.tsx:50-58`. The component polls `serverNow()` every 250 ms via `setNowMs` and passes that time to `astraCard(raid.astra, raid.champion, raid.tick, raid.tickMillis)` (line 52), which computes the wave countdown. The countdown display itself comes from `web/src/chapter/countdown.ts` (`clock`, `timeLine`, `ringShare`).
+
+Sources (checked: the files and lines exist)
+- web/src/raid/RaidScreen.tsx:50-58  Props
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/raid/RaidScreen.tsx#L50-L58

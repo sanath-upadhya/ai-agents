@@ -1,3 +1,152 @@
-2026-12-26T12:57:41.904 Indexing ~/code/churn-of-ages with nomic-embed-text...
-2026-12-26T12:57:41.915   0 files, 0 pieces (no changes)
-2026-12-26T12:57:41.915 Error: Found no files to index in ~/code/churn-of-ages.
+2026-12-26T17:59:53.430 Indexing ~/Desktop/Claude Code Projects/churn-of-ages with nomic-embed-text...
+2026-12-26T18:00:01.380   embedded 16 of 2235 pieces
+2026-12-26T18:00:01.840   embedded 32 of 2235 pieces
+2026-12-26T18:00:02.182   embedded 48 of 2235 pieces
+2026-12-26T18:00:02.592   embedded 64 of 2235 pieces
+2026-12-26T18:00:03.026   embedded 80 of 2235 pieces
+2026-12-26T18:00:03.457   embedded 96 of 2235 pieces
+2026-12-26T18:00:03.829   embedded 112 of 2235 pieces
+2026-12-26T18:00:04.140   embedded 128 of 2235 pieces
+2026-12-26T18:00:04.315   embedded 144 of 2235 pieces
+2026-12-26T18:00:04.536   embedded 160 of 2235 pieces
+2026-12-26T18:00:04.795   embedded 176 of 2235 pieces
+2026-12-26T18:00:05.169   embedded 192 of 2235 pieces
+2026-12-26T18:00:05.521   embedded 208 of 2235 pieces
+2026-12-26T18:00:05.887   embedded 224 of 2235 pieces
+2026-12-26T18:00:06.270   embedded 240 of 2235 pieces
+2026-12-26T18:00:06.760   embedded 256 of 2235 pieces
+2026-12-26T18:00:07.294   embedded 272 of 2235 pieces
+2026-12-26T18:00:07.850   embedded 288 of 2235 pieces
+2026-12-26T18:00:08.419   embedded 304 of 2235 pieces
+2026-12-26T18:00:08.957   embedded 320 of 2235 pieces
+2026-12-26T18:00:09.544   embedded 336 of 2235 pieces
+2026-12-26T18:00:10.111   embedded 352 of 2235 pieces
+2026-12-26T18:00:10.544   embedded 368 of 2235 pieces
+2026-12-26T18:00:10.938   embedded 384 of 2235 pieces
+2026-12-26T18:00:11.347   embedded 400 of 2235 pieces
+2026-12-26T18:00:11.749   embedded 416 of 2235 pieces
+2026-12-26T18:00:12.183   embedded 432 of 2235 pieces
+2026-12-26T18:00:12.530   embedded 448 of 2235 pieces
+2026-12-26T18:00:12.876   embedded 464 of 2235 pieces
+2026-12-26T18:00:13.231   embedded 480 of 2235 pieces
+2026-12-26T18:00:13.900   embedded 496 of 2235 pieces
+2026-12-26T18:00:14.431   embedded 512 of 2235 pieces
+2026-12-26T18:00:14.822   embedded 528 of 2235 pieces
+2026-12-26T18:00:15.297   embedded 544 of 2235 pieces
+2026-12-26T18:00:16.063   embedded 560 of 2235 pieces
+2026-12-26T18:00:16.836   embedded 576 of 2235 pieces
+2026-12-26T18:00:17.663   embedded 592 of 2235 pieces
+2026-12-26T18:00:18.515   embedded 608 of 2235 pieces
+2026-12-26T18:00:19.377   embedded 624 of 2235 pieces
+2026-12-26T18:00:20.286   embedded 640 of 2235 pieces
+2026-12-26T18:00:21.023   embedded 656 of 2235 pieces
+2026-12-26T18:00:21.708   embedded 672 of 2235 pieces
+2026-12-26T18:00:22.563   embedded 688 of 2235 pieces
+2026-12-26T18:00:23.447   embedded 704 of 2235 pieces
+2026-12-26T18:00:24.235   embedded 720 of 2235 pieces
+2026-12-26T18:00:24.913   embedded 736 of 2235 pieces
+2026-12-26T18:00:25.591   embedded 752 of 2235 pieces
+2026-12-26T18:00:26.428   embedded 768 of 2235 pieces
+2026-12-26T18:00:27.090   embedded 784 of 2235 pieces
+2026-12-26T18:00:27.859   embedded 800 of 2235 pieces
+2026-12-26T18:00:28.697   embedded 816 of 2235 pieces
+2026-12-26T18:00:29.469   embedded 832 of 2235 pieces
+2026-12-26T18:00:30.103   embedded 848 of 2235 pieces
+2026-12-26T18:00:30.972   embedded 864 of 2235 pieces
+2026-12-26T18:00:31.884   embedded 880 of 2235 pieces
+2026-12-26T18:00:32.534   embedded 896 of 2235 pieces
+2026-12-26T18:00:33.289   embedded 912 of 2235 pieces
+2026-12-26T18:00:33.934   embedded 928 of 2235 pieces
+2026-12-26T18:00:35.290   embedded 944 of 2235 pieces
+2026-12-26T18:00:36.561   embedded 960 of 2235 pieces
+2026-12-26T18:00:37.823   embedded 976 of 2235 pieces
+2026-12-26T18:00:39.393   embedded 992 of 2235 pieces
+2026-12-26T18:00:40.858   embedded 1008 of 2235 pieces
+2026-12-26T18:00:41.622   embedded 1024 of 2235 pieces
+2026-12-26T18:00:42.777   embedded 1040 of 2235 pieces
+2026-12-26T18:00:43.784   embedded 1056 of 2235 pieces
+2026-12-26T18:00:45.266   embedded 1072 of 2235 pieces
+2026-12-26T18:00:46.853   embedded 1088 of 2235 pieces
+2026-12-26T18:00:48.189   embedded 1104 of 2235 pieces
+2026-12-26T18:00:49.681   embedded 1120 of 2235 pieces
+2026-12-26T18:00:51.125   embedded 1136 of 2235 pieces
+2026-12-26T18:00:52.442   embedded 1152 of 2235 pieces
+2026-12-26T18:00:54.038   embedded 1168 of 2235 pieces
+2026-12-26T18:00:55.403   embedded 1184 of 2235 pieces
+2026-12-26T18:00:56.439   embedded 1200 of 2235 pieces
+2026-12-26T18:00:57.749   embedded 1216 of 2235 pieces
+2026-12-26T18:00:58.885   embedded 1232 of 2235 pieces
+2026-12-26T18:01:00.322   embedded 1248 of 2235 pieces
+2026-12-26T18:01:01.778   embedded 1264 of 2235 pieces
+2026-12-26T18:01:03.107   embedded 1280 of 2235 pieces
+2026-12-26T18:01:04.457   embedded 1296 of 2235 pieces
+2026-12-26T18:01:05.829   embedded 1312 of 2235 pieces
+2026-12-26T18:01:07.193   embedded 1328 of 2235 pieces
+2026-12-26T18:01:08.741   embedded 1344 of 2235 pieces
+2026-12-26T18:01:10.015   embedded 1360 of 2235 pieces
+2026-12-26T18:01:10.765   embedded 1376 of 2235 pieces
+2026-12-26T18:01:11.988   embedded 1392 of 2235 pieces
+2026-12-26T18:01:13.081   embedded 1408 of 2235 pieces
+2026-12-26T18:01:14.581   embedded 1424 of 2235 pieces
+2026-12-26T18:01:16.147   embedded 1440 of 2235 pieces
+2026-12-26T18:01:17.416   embedded 1456 of 2235 pieces
+2026-12-26T18:01:18.901   embedded 1472 of 2235 pieces
+2026-12-26T18:01:20.333   embedded 1488 of 2235 pieces
+2026-12-26T18:01:21.827   embedded 1504 of 2235 pieces
+2026-12-26T18:01:23.384   embedded 1520 of 2235 pieces
+2026-12-26T18:01:24.782   embedded 1536 of 2235 pieces
+2026-12-26T18:01:25.825   embedded 1552 of 2235 pieces
+2026-12-26T18:01:27.223   embedded 1568 of 2235 pieces
+2026-12-26T18:01:28.455   embedded 1584 of 2235 pieces
+2026-12-26T18:01:30.154   embedded 1600 of 2235 pieces
+2026-12-26T18:01:31.852   embedded 1616 of 2235 pieces
+2026-12-26T18:01:33.346   embedded 1632 of 2235 pieces
+2026-12-26T18:01:34.789   embedded 1648 of 2235 pieces
+2026-12-26T18:01:36.184   embedded 1664 of 2235 pieces
+2026-12-26T18:01:37.586   embedded 1680 of 2235 pieces
+2026-12-26T18:01:39.152   embedded 1696 of 2235 pieces
+2026-12-26T18:01:40.366   embedded 1712 of 2235 pieces
+2026-12-26T18:01:41.204   embedded 1728 of 2235 pieces
+2026-12-26T18:01:42.284   embedded 1744 of 2235 pieces
+2026-12-26T18:01:43.509   embedded 1760 of 2235 pieces
+2026-12-26T18:01:44.958   embedded 1776 of 2235 pieces
+2026-12-26T18:01:46.516   embedded 1792 of 2235 pieces
+2026-12-26T18:01:47.851   embedded 1808 of 2235 pieces
+2026-12-26T18:01:49.183   embedded 1824 of 2235 pieces
+2026-12-26T18:01:50.381   embedded 1840 of 2235 pieces
+2026-12-26T18:01:51.106   embedded 1856 of 2235 pieces
+2026-12-26T18:01:52.091   embedded 1872 of 2235 pieces
+2026-12-26T18:01:52.990   embedded 1888 of 2235 pieces
+2026-12-26T18:01:53.764   embedded 1904 of 2235 pieces
+2026-12-26T18:01:54.938   embedded 1920 of 2235 pieces
+2026-12-26T18:01:56.104   embedded 1936 of 2235 pieces
+2026-12-26T18:01:57.085   embedded 1952 of 2235 pieces
+2026-12-26T18:01:58.115   embedded 1968 of 2235 pieces
+2026-12-26T18:01:58.720   embedded 1984 of 2235 pieces
+2026-12-26T18:01:59.047   embedded 2000 of 2235 pieces
+2026-12-26T18:01:59.429   embedded 2016 of 2235 pieces
+2026-12-26T18:01:59.754   embedded 2032 of 2235 pieces
+2026-12-26T18:02:00.200   embedded 2048 of 2235 pieces
+2026-12-26T18:02:00.559   embedded 2064 of 2235 pieces
+2026-12-26T18:02:00.874   embedded 2080 of 2235 pieces
+2026-12-26T18:02:01.230   embedded 2096 of 2235 pieces
+2026-12-26T18:02:01.711   embedded 2112 of 2235 pieces
+2026-12-26T18:02:02.337   embedded 2128 of 2235 pieces
+2026-12-26T18:02:02.861   embedded 2144 of 2235 pieces
+2026-12-26T18:02:03.231   embedded 2160 of 2235 pieces
+2026-12-26T18:02:03.557   embedded 2176 of 2235 pieces
+2026-12-26T18:02:03.987   embedded 2192 of 2235 pieces
+2026-12-26T18:02:04.351   embedded 2208 of 2235 pieces
+2026-12-26T18:02:04.894   embedded 2224 of 2235 pieces
+2026-12-26T18:02:05.195   embedded 2235 of 2235 pieces
+2026-12-26T18:02:05.278   1426 files, 2235 pieces (1426 new or changed, 0 removed)
+2026-12-26T18:02:06.998 Asking qwen3.8:27b...
+2026-12-26T18:02:07.121   searched: 6 pieces to start from
+2026-12-26T18:02:32.159   step 1: search_code("asura wave timer")
+2026-12-26T18:02:32.177   step 2: search_code("wave timer countdown asura")
+2026-12-26T18:03:04.264   step 3: search_code("rival raid timer next raid due seconds raidSeconds compute")
+2026-12-26T18:03:04.286   step 4: search_code("RaidWarning watchtower raid landing time asura raid warning")
+2026-12-26T18:03:38.544   step 5: search_code("nextRivalRaidAt raid warning timer computation rival raid schedule")
+2026-12-26T18:03:38.565   step 6: search_code("RivalPacing turn spacing next turn due rival raid interval")
+2026-12-26T18:04:17.511   step 7: search_code("RaidWarningBar watchtower warning display secondsUntil raid timer")
+2026-12-26T18:04:17.536   step 8: find_text("nextRivalRaidAt")

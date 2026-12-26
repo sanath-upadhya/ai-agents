@@ -1,0 +1,41 @@
+The "asura wave timer" is the countdown to the asura rival's next raid. It's computed on the server and displayed on the web.
+
+**Server side (where the timer is actually set):**
+- `rules/src/main/java/com/churnofages/rules/chapter/TreasureState.java:30`,42` — `nextRivalRaidAt` is the stored "when the rival next tries to raid for it" field, advanced as the hold timer runs.
+- `rules/src/main/java/com/churnofages/rules/chapter/ChapterRules.java:189` — `advanceTreasure` reads `s.nextRivalRaidAt()` to schedule the rival's next raid while the player holds the treasure.
+- `rules/src/main/java/com/churnofages/rules/chapter/ChapterRules.java:538-582` (`lootRaids`) and `592-626` (`raidWarning`) — compute the next loot-raid time (`nextLootRaidAt`) and the watchtower `RaidWarning` (when the asuras land).
+- `rules/src/main/java/com/churnofages/rules/rival/RivalTurns.java:61-104` (`catchUp`) — drives the rival's turn timer (`nextTurnAt`, `turnInterval`), the underlying clock the raids ride on.
+- `server/src/main/java/com/churnofages/server/api/ChapterViews.java:109`,207` — exposes `nextRivalRaidAt` and the `RaidWarningView` to the client.
+
+**Client side (where it's shown):**
+- `web/src/chapter/watch.ts:6-23` — `countdown`/`warningLine` render the "Asura raid in 3:12" text.
+- `web/src/chapter/RaidWarningBar.tsx:7-15` — the red warning bar under the churn meter, using `secondsUntil(warning.at, nowMs)`.
+- `web/src/chapter/WatchtowerPanel.tsx:28` — the watchtower panel's `watch-clock` countdown.
+- `web/src/chapter/countdown.ts:36-44` — the finale's "Next asura raid in about N min" line.
+- `web/src/App.tsx:335` — mounts `RaidWarningBar` when `chapter.raidWarning` exists.
+
+The interval values themselves come from `ChapterSettings` (`firstRivalRaid`, `rivalRaidInterval`, `lootRaidInterval`) in `rules/src/main/java/com/churnofages/rules/chapter/ChapterSettings.java:30-42`.
+
+Sources (checked: the files and lines exist)
+- rules/src/main/java/com/churnofages/rules/chapter/TreasureState.java:30  TreasureState
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/rules/src/main/java/com/churnofages/rules/chapter/TreasureState.java#L30
+- rules/src/main/java/com/churnofages/rules/chapter/ChapterRules.java:189  ChapterRules.advanceTreasure
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/rules/src/main/java/com/churnofages/rules/chapter/ChapterRules.java#L189
+- rules/src/main/java/com/churnofages/rules/chapter/ChapterRules.java:538-582  ChapterRules.lootRaids
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/rules/src/main/java/com/churnofages/rules/chapter/ChapterRules.java#L538-L582
+- rules/src/main/java/com/churnofages/rules/rival/RivalTurns.java:61-104  RivalTurns.catchUp
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/rules/src/main/java/com/churnofages/rules/rival/RivalTurns.java#L61-L104
+- server/src/main/java/com/churnofages/server/api/ChapterViews.java:109  ChapterViews.ChapterView
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/server/src/main/java/com/churnofages/server/api/ChapterViews.java#L109
+- web/src/chapter/watch.ts:6-23  countdown
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/chapter/watch.ts#L6-L23
+- web/src/chapter/RaidWarningBar.tsx:7-15  RaidWarningBar
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/chapter/RaidWarningBar.tsx#L7-L15
+- web/src/chapter/WatchtowerPanel.tsx:28  Props
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/chapter/WatchtowerPanel.tsx#L28
+- web/src/chapter/countdown.ts:36-44  clock
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/chapter/countdown.ts#L36-L44
+- web/src/App.tsx:335  App
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/App.tsx#L335
+- rules/src/main/java/com/churnofages/rules/chapter/ChapterSettings.java:30-42  ChapterSettings
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/rules/src/main/java/com/churnofages/rules/chapter/ChapterSettings.java#L30-L42

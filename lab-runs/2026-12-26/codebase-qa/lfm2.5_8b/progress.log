@@ -1,3 +1,10 @@
-2026-12-26T15:53:25.563 Indexing ~/code/churn-of-ages with nomic-embed-text...
-2026-12-26T15:53:25.578   0 files, 0 pieces (no changes)
-2026-12-26T15:53:25.578 Error: Found no files to index in ~/code/churn-of-ages.
+2026-12-26T18:06:00.328 Indexing ~/Desktop/Claude Code Projects/churn-of-ages with nomic-embed-text...
+2026-12-26T18:06:00.519   1426 files, 2235 pieces (no changes)
+2026-12-26T18:06:02.135 Asking lfm2.5:8b...
+2026-12-26T18:06:02.190   searched: 6 pieces to start from
+2026-12-26T18:06:06.360   step 1: search_code("asura wave timer")
+2026-12-26T18:06:11.429   step 2: search_code("asuraWave")
+2026-12-26T18:06:16.180   step 3: search_code("asuraWave")
+2026-12-26T18:06:22.391   step 4: search_code("asuraWave")
+2026-12-26T18:06:30.996   step 5: search_code("asuraWave")
+2026-12-26T18:06:42.275   step 6: search_code("WAVE_SPACING")

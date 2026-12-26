@@ -1,0 +1,24 @@
+The asura wave timer is handled in `web/src/raid/RaidScreen.tsx`, specifically in the `useEffect` hook that updates the timer every 250ms.
+
+Here's where it's located:
+
+**`web/src/raid/RaidScreen.tsx:54-58`**
+```typescript
+useEffect(() => {
+  if (!active) return;
+  const id = window.setInterval(() => setNowMs(serverNow()), 250);
+  return () => window.clearInterval(id);
+}, [active, serverNow]);
+```
+
+This effect:
+- Only runs when the raid is active (`raid.status === 'ACTIVE'`)
+- Sets up a `setInterval` that calls `serverNow()` every 250ms (quarter-second)
+- Updates the local state `nowMs` with the current server time
+- Cleans up the interval when the component unmounts or becomes inactive
+
+The `active` variable is computed from `raid.status === 'ACTIVE'` at line 51, which determines whether the timer should be running.
+
+Sources (checked: the files and lines exist)
+- web/src/raid/RaidScreen.tsx:54-58  Props
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/raid/RaidScreen.tsx#L54-L58

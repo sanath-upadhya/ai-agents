@@ -1,0 +1,1 @@
+cd codebase-qa && mvn -q compile exec:java -Dexec.args="ask '~/Desktop/Claude Code Projects/churn-of-ages' 'Where is the asura wave timer handled?' --model nemotron-cascade3"

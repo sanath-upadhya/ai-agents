@@ -1,0 +1,15 @@
+The asura wave timer is implemented via the **`WAVE_SPACING` constant** defined in the CampScene module, which sets the horizontal distance between successive wave crests. This constant is used to calculate the timing and positioning of the waves in the background animation:
+
+- The constant declaration:  
+  `<|tool_response_start|>`web/src/game/CampScene.ts:137-138` (WAVE_SPACING = 28);</tool_response_start>`
+
+- The wave‑drift logic that steps the timer using this spacing:  
+  `<|tool_response_start|>`web/src/game/CampScene.ts:174`,176-178 (draws waves using WAVE_SPACING)</tool_response_end>`  
+
+The loop `for (let x = -2 * WAVE_SPACING + offset; x < width + 2 * WAVE_SPACING; x += WAVE_SPACING)` repeatedly draws wave crests spaced by the value of `WAVE_SPACING`, effectively controlling the asura wave timer.
+
+Sources (checked: the files and lines exist)
+- web/src/game/CampScene.ts:137-138  placeBuilding
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/game/CampScene.ts#L137-L138
+- web/src/game/CampScene.ts:174  Backdrop.drop
+  https://github.com/sanath-upadhya/churn-of-ages/blob/3cb03e4fc2c99eb1ab436b933e4cf2c3647d07bd/web/src/game/CampScene.ts#L174
