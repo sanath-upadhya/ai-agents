@@ -1,0 +1,17 @@
+  Model
+    architecture        nemotron_h_moe     
+    parameters          31.6B              
+    context length      1048576            
+    embedding length    2688               
+    quantization        IQ4_NL             
+    renderer            nemotron-3-nano    
+    parser              nemotron-3-nano    
+    template source     renderer_parser    
+
+  Capabilities
+    completion     
+    tools          
+    thinking       
+        levels     false, true    
+        default    true           
+

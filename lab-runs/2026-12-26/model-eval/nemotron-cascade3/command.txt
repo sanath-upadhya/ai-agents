@@ -1,0 +1,1 @@
+cd model-eval && mvn -q compile exec:java -Dexec.args="--models nemotron-cascade3 --runs 3 --out 'lab-runs/2026-12-26/model-eval/nemotron-cascade3'"

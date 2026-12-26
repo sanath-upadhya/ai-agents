@@ -1,0 +1,43 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "cancel-endpoint-no-auth",
+  "run" : 1,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "missing-auth",
+      "findingIndex" : 0,
+      "distance" : 1,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ 1 ]
+  },
+  "findings" : [ {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/api/OrderController.java",
+    "line" : 31,
+    "lineChecked" : true,
+    "title" : "Missing authorization check",
+    "detail" : "The new `cancel` method does not call `accessService.checkCanEdit` or perform any other authorization check. This allows any user (or potentially unauthenticated users, depending on global security config) to cancel any order by ID, leading to unauthorized data modification."
+  }, {
+    "kind" : "bug",
+    "severity" : "low",
+    "file" : "src/main/java/com/acme/oms/api/OrderController.java",
+    "line" : 32,
+    "lineChecked" : true,
+    "title" : "Input validation missing",
+    "detail" : "The `id` parameter is not validated for format or existence before passing to `orderService.cancel`. While likely handled by the service, the controller does not provide early feedback for invalid IDs, which could lead to misleading errors or unnecessary processing."
+  } ],
+  "stats" : {
+    "promptTokens" : 648,
+    "outputTokens" : 316,
+    "wallMillis" : 12701,
+    "loadMillis" : 5,
+    "evalMillis" : 12404
+  },
+  "answer" : "{\n  \"summary\": \"The change introduces a new DELETE endpoint to cancel orders. However, the branch name and the lack of authorization checks suggest a potential security issue. It is a high-risk change because it may allow any authenticated user to cancel any order, or potentially even unauthenticated access if the endpoint is not protected by global configuration.\",\n  \"findings\": [\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/api/OrderController.java\",\n      \"line\": 31,\n      \"title\": \"Missing authorization check\",\n      \"detail\": \"The new `cancel` method does not call `accessService.checkCanEdit` or perform any other authorization check. This allows any user (or potentially unauthenticated users, depending on global security config) to cancel any order by ID, leading to unauthorized data modification.\"\n    },\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"low\",\n      \"file\": \"src/main/java/com/acme/oms/api/OrderController.java\",\n      \"line\": 32,\n      \"title\": \"Input validation missing\",\n      \"detail\": \"The `id` parameter is not validated for format or existence before passing to `orderService.cancel`. While likely handled by the service, the controller does not provide early feedback for invalid IDs, which could lead to misleading errors or unnecessary processing.\"\n    }\n  ]\n}",
+  "thinking" : ""
+}

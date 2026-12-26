@@ -1,0 +1,35 @@
+{
+  "model" : "nemotron-cascade3",
+  "case" : "mongo-save-overwrites",
+  "run" : 1,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "save-overwrites",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ ]
+  },
+  "findings" : [ {
+    "kind" : "bug",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/order/OrderStatusUpdater.java",
+    "line" : 31,
+    "lineChecked" : true,
+    "title" : "Data loss via mongoTemplate.save()",
+    "detail" : "The `markFailed` method creates a new `Order` object and uses `mongoTemplate.save()`. Unlike `updateFirst`, `save()` replaces the entire existing document. If an order with this ID already exists, calling `save()` will overwrite and erase all existing order fields (e.g., amount, custodian details) with null/default values, effectively wiping out the record instead of updating it."
+  } ],
+  "stats" : {
+    "promptTokens" : 683,
+    "outputTokens" : 1295,
+    "wallMillis" : 28128,
+    "loadMillis" : 0,
+    "evalMillis" : 27419
+  },
+  "answer" : "```json\n{\n  \"summary\": \"The PR adds a `markFailed` method to `OrderStatusUpdater` to mark orders as FAILED with a reason, likely for a settlement job.\",\n  \"findings\": [\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/order/OrderStatusUpdater.java\",\n      \"line\": 31,\n      \"title\": \"Data loss via mongoTemplate.save()\",\n      \"detail\": \"The `markFailed` method creates a new `Order` object and uses `mongoTemplate.save()`. Unlike `updateFirst`, `save()` replaces the entire existing document. If an order with this ID already exists, calling `save()` will overwrite and erase all existing order fields (e.g., amount, custodian details) with null/default values, effectively wiping out the record instead of updating it.\"\n    }\n  ]\n}\n```",
+  "thinking" : "*   PR Title: Mark orders as failed.\n    *   Feature: Settlement job marks order FAILED with a reason if custodian rejects it.\n    *   Language: Java (Spring, MongoDB).\n    *   Diff: Added `markFailed` method to `OrderStatusUpdater`.\n\n    ```java\n    public void markFailed(String orderId, String reason) {\n        Order failed = new Order();\n        failed.setId(orderId);\n        failed.setStatus(\"FAILED\");\n        failed.setFailureReason(reason);\n        mongoTemplate.save(failed);\n    }\n    ```\n\n    *   `mongoTemplate.save(failed)`: In Spring Data MongoDB, `save` creates a new document. If the `orderId` is a String field `setId`, and the `Order` class has a primary key `_id`, using `.save()` will create a new document with a new ObjectId unless the `setId` is mapped to the `_id` field and it's the same type.\n    *   Wait, let's check how IDs are usually handled in this pattern.\n    *   If `orderId` is a String (e.g., UUID), and `Order._id` is an ObjectId (default in Spring Data MongoDB), calling `setId` on a string won't map to `_id` automatically unless the property name is `_id`.\n    *   Actually, `mongoTemplate.save()` performs an upsert if the document has an ID that matches an existing document *if* the ID is the primary key (`_id`).\n    *   But if `failed.setId(orderId)` is used and `orderId` is a String, and the `_id` field is ObjectId, this might create duplicate documents or fail to update the existing one.\n    *   Specifically, `mongoTemplate.save()` is known to overwrite documents based on `_id`. If the `orderId` isn't mapped to `_id` correctly, it creates a new record.\n    *   However, looking at the method `markFailed`, it takes an `orderId` (String). It creates a new `Order` object.\n    *   In Spring Data MongoDB, `save()` does an update if the document exists with the same `_id`, otherwise inserts. But `setId(orderId)` where `orderId` is a String is problematic if `_id` is ObjectId.\n    *   Wait, does `mongoTemplate.save()` overwrite? Yes, if the ID matches. But the `updateFirst` in the first method uses `Update.updateFirst`. This `markFailed` method uses `mongoTemplate.save()`. If the `Order` object is not fully populated (e.g., only status and reason are set, but fields like `amount`, `custodian`, etc. are null/empty), `save()` will overwrite the existing document and wipe out all other fields (or replace it with a mostly empty document) because `save()` (unlike `updateFirst`) replaces the whole document.\n\n    *   `mongoTemplate.save(entity)`:\n        - If the entity ID is already in the DB, it replaces the existing document.\n        - If the existing document has fields `orderAmount`, `custodianId`, etc., and we only set `status` and `failureReason` on a new `Order` object, `save()` will overwrite those fields with `null`.\n\n    *   The `markFailed` method uses `mongoTemplate.save()`. This is a common MongoDB pitfall. It's not an update; it's a save/replace.\n    *   It should be `mongoTemplate.updateFirst(Query.query(Criteria.where(\"_id\").is(orderId)), Update.update(\"status\", \"FAILED\").set(\"failureReason\", reason), Order.class);` or use `Update.update` for specific fields.\n    *   Also, `setId(orderId)` assumes `orderId` is the `_id`. If `_id` is ObjectId, passing a String might cause the save to insert a new doc with a generated ObjectId and store the string ID in another field, or cause a type mismatch. Even if it maps, the data loss from `save()` is the primary issue.\n\n    *   File: `src/main/java/com/acme/oms/order/OrderStatusUpdater.java`\n    *   Line: 31 (where `mongoTemplate.save(failed)` is called).\n    *   Severity: Medium to High. Overwriting existing order data with an empty object is a severe data loss bug.\n\n    *   Summary: The PR adds a `markFailed` method to `OrderStatusUpdater` to handle rejected orders.\n    *   Findings:\n        1.  Using `mongoTemplate.save()` in `markFailed` will replace the entire document if it exists, potentially overwriting and losing existing order data (like amounts or custody details) because it only sets a few fields on a new `Order` object.\n        2.  `mongoTemplate.save()` may not correctly target the existing document if the `orderId` (String) does not match the `_id` type of the existing `Order` document (e.g., if `_id` is ObjectId), leading to duplicate entries or incorrect updates."
+}

@@ -1,0 +1,15 @@
+model-eval	qwen3.8:27b	failed	0.0	exit code 2; see progress.log
+model-eval-no-think	qwen3.8:27b	failed	0.0	exit code 2; see progress.log
+model-eval	nemotron-cascade3	failed	0.0	exit code 2; see progress.log
+model-eval	qwen3.5:9b	failed	0.0	exit code 2; see progress.log
+model-eval	lfm2.5:8b	failed	0.0	exit code 2; see progress.log
+model-eval	qwen3.8:27b	failed	0.0	exit code 2; see progress.log
+model-eval-no-think	qwen3.8:27b	failed	0.0	exit code 2; see progress.log
+model-eval	nemotron-cascade3	failed	0.0	exit code 2; see progress.log
+model-eval	qwen3.5:9b	failed	0.0	exit code 2; see progress.log
+model-eval	lfm2.5:8b	failed	0.0	exit code 2; see progress.log
+model-eval	qwen3.8:27b	done	36.6	
+model-eval-no-think	qwen3.8:27b	done	3.1	
+model-eval	nemotron-cascade3	done	63.8	
+model-eval	qwen3.5:9b	done	43.0	
+model-eval	lfm2.5:8b	done	12.1	

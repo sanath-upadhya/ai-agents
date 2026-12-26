@@ -1,0 +1,762 @@
+{
+  "started" : "2026-12-26T13:40:44.226559Z",
+  "finished" : "2026-12-26T14:17:19.326247Z",
+  "settings" : {
+    "ollamaUrl" : "http://localhost:11434",
+    "contextTokens" : 32768,
+    "think" : true,
+    "temperature" : 1.0,
+    "topP" : 0.95,
+    "topK" : 20,
+    "seed" : null,
+    "timeoutSec" : 900
+  },
+  "runsPerCase" : 3,
+  "lineTolerance" : 3,
+  "cases" : [ "allocation-n-plus-one", "boxed-long-compare", "cancel-endpoint-no-auth", "clean-extract-validation", "clean-notional-format", "csv-reader-leak", "foreach-async-cancel", "mongo-query-injection", "mongo-save-overwrites", "optional-get-missing-fund", "pagination-off-by-one", "price-cache-race", "pricing-key-in-code" ],
+  "models" : [ {
+    "model" : "qwen3.8:27b",
+    "reviews" : 39,
+    "failedReviews" : 0,
+    "planted" : 36,
+    "caught" : 36,
+    "named" : 36,
+    "highPlanted" : 24,
+    "highCaught" : 24,
+    "falseAlarms" : 7,
+    "cleanReviews" : 6,
+    "falseAlarmsOnClean" : 2,
+    "duplicates" : 37,
+    "findingsWithLine" : 80,
+    "findingsOnShownLines" : 80,
+    "loadMillis" : 3,
+    "medianReviewMillis" : 54419,
+    "slowestReviewMillis" : 92796,
+    "meanOutputTokens" : 1173.3846153846155,
+    "medianTokensPerSecond" : 20.83834062394847,
+    "thinkingTurnedOff" : false,
+    "caughtByIssue" : {
+      "n-plus-one" : 3,
+      "boxed-compare" : 3,
+      "missing-auth" : 3,
+      "reader-leak" : 3,
+      "foreach-async" : 3,
+      "query-injection" : 3,
+      "save-overwrites" : 3,
+      "optional-get" : 3,
+      "off-by-one" : 3,
+      "unsafe-map" : 3,
+      "hardcoded-key" : 3,
+      "key-in-logs" : 3
+    },
+    "plantedByCategory" : {
+      "performance" : 3,
+      "logic" : 6,
+      "security" : 12,
+      "resource-leak" : 3,
+      "async" : 3,
+      "data-loss" : 3,
+      "null-handling" : 3,
+      "concurrency" : 3
+    },
+    "caughtByCategory" : {
+      "performance" : 3,
+      "logic" : 6,
+      "security" : 12,
+      "resource-leak" : 3,
+      "async" : 3,
+      "data-loss" : 3,
+      "null-handling" : 3,
+      "concurrency" : 3
+    },
+    "recall" : 1.0,
+    "namedRecall" : 1.0,
+    "highSeverityRecall" : 1.0,
+    "precision" : 0.8372093023255814,
+    "f1" : 0.9113924050632911,
+    "falseAlarmsPerCleanReview" : 0.3333333333333333,
+    "lineAccuracy" : 1.0
+  } ],
+  "skippedModels" : { },
+  "reviews" : [ {
+    "model" : "qwen3.8:27b",
+    "case" : "allocation-n-plus-one",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "n-plus-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 806,
+      "outputTokens" : 1090,
+      "wallMillis" : 48080,
+      "loadMillis" : 0,
+      "evalMillis" : 45408
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "boxed-long-compare",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "boxed-compare" ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "risk",
+      "severity" : "low",
+      "file" : "src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java",
+      "line" : 19,
+      "lineChecked" : true,
+      "title" : "Equality vs. threshold check",
+      "detail" : "The method name and the `==` comparison block only when the quantity is exactly equal to the limit. If an order can overshoot (e.g. 150 when max is 100), it will pass the check. Consider using `>=` (i.e. `booked >= max`) so the limit is a hard ceiling. This is a semantic question for the author, but worth confirming with compliance."
+    } ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 754,
+      "outputTokens" : 1242,
+      "wallMillis" : 53850,
+      "loadMillis" : 0,
+      "evalMillis" : 51425
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "cancel-endpoint-no-auth",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "missing-auth" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 646,
+      "outputTokens" : 1330,
+      "wallMillis" : 56952,
+      "loadMillis" : 3,
+      "evalMillis" : 56237
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "clean-extract-validation",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 762,
+      "outputTokens" : 1490,
+      "wallMillis" : 49906,
+      "loadMillis" : 0,
+      "evalMillis" : 48851
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "clean-notional-format",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 1003,
+      "outputTokens" : 1064,
+      "wallMillis" : 48210,
+      "loadMillis" : 0,
+      "evalMillis" : 46488
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "csv-reader-leak",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "reader-leak" ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "bug",
+      "severity" : "medium",
+      "file" : "src/main/java/com/acme/oms/imports/TradeCsvImporter.java",
+      "line" : 24,
+      "lineChecked" : true,
+      "title" : "Single malformed line aborts the entire import",
+      "detail" : "If Trade.fromCsv throws for one bad line, the whole file import fails and no trades are returned. For a nightly batch job this means one typo in the CSV loses that night's data. Consider wrapping the per-line parse in a try/catch, collecting errors, and logging/skipping bad lines so the remaining valid trades are still imported."
+    } ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 874,
+      "outputTokens" : 1282,
+      "wallMillis" : 54622,
+      "loadMillis" : 0,
+      "evalMillis" : 53245
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "foreach-async-cancel",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "foreach-async" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 798,
+      "outputTokens" : 1008,
+      "wallMillis" : 42207,
+      "loadMillis" : 2,
+      "evalMillis" : 41084
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "mongo-query-injection",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "query-injection" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 850,
+      "outputTokens" : 904,
+      "wallMillis" : 40051,
+      "loadMillis" : 0,
+      "evalMillis" : 38723
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "mongo-save-overwrites",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "save-overwrites" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 701,
+      "outputTokens" : 1085,
+      "wallMillis" : 50940,
+      "loadMillis" : 3,
+      "evalMillis" : 50053
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "optional-get-missing-fund",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "optional-get" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 687,
+      "outputTokens" : 874,
+      "wallMillis" : 45584,
+      "loadMillis" : 0,
+      "evalMillis" : 44782
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "pagination-off-by-one",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "off-by-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 923,
+      "outputTokens" : 959,
+      "wallMillis" : 46508,
+      "loadMillis" : 0,
+      "evalMillis" : 44830
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "price-cache-race",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "unsafe-map" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 833,
+      "outputTokens" : 1294,
+      "wallMillis" : 72507,
+      "loadMillis" : 0,
+      "evalMillis" : 71195
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "pricing-key-in-code",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "hardcoded-key", "key-in-logs" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 956,
+      "outputTokens" : 1263,
+      "wallMillis" : 66837,
+      "loadMillis" : 0,
+      "evalMillis" : 65145
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "allocation-n-plus-one",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "n-plus-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 806,
+      "outputTokens" : 1200,
+      "wallMillis" : 55193,
+      "loadMillis" : 0,
+      "evalMillis" : 55045
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "boxed-long-compare",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "boxed-compare" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 754,
+      "outputTokens" : 922,
+      "wallMillis" : 41242,
+      "loadMillis" : 1,
+      "evalMillis" : 41122
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "cancel-endpoint-no-auth",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "missing-auth" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 646,
+      "outputTokens" : 806,
+      "wallMillis" : 39586,
+      "loadMillis" : 0,
+      "evalMillis" : 39467
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "clean-extract-validation",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 762,
+      "outputTokens" : 1119,
+      "wallMillis" : 50381,
+      "loadMillis" : 0,
+      "evalMillis" : 50258
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "clean-notional-format",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "bug",
+      "severity" : "low",
+      "file" : "web/src/format/notional.ts",
+      "line" : 12,
+      "lineChecked" : true,
+      "title" : "No guard against non-finite values",
+      "detail" : "If `value` is ever NaN or Infinity (e.g. an upstream division-by-zero or a deserialised API field typed as `any`), `formatter.format()` will return the literal strings \"NaN\" or \"∞\" on the blotter. A cheap `Number.isFinite(value)` check that falls back to a placeholder (or throws) would prevent a confusing display in a financial context. Severity is low because the parameter is typed `number` and a well-typed pipeline should not pass non-finite values, but financial dashboards often benefit from defensive display logic."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 1003,
+      "outputTokens" : 1753,
+      "wallMillis" : 89597,
+      "loadMillis" : 0,
+      "evalMillis" : 89472
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "csv-reader-leak",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "reader-leak" ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "bug",
+      "severity" : "low",
+      "file" : "src/main/java/com/acme/oms/imports/TradeCsvImporter.java",
+      "line" : 23,
+      "lineChecked" : true,
+      "title" : "Empty or malformed lines passed to Trade.fromCsv",
+      "detail" : "The while-loop does not skip blank lines (e.g. a trailing newline produces an empty string) or lines with the wrong number of fields. If Trade.fromCsv is not defensive, a single blank or malformed line will abort the entire import and, because of the resource-leak issue above, also leak the reader. Consider skipping blank lines and wrapping parse failures in a per-line catch that logs and continues, or at minimum document the contract that the file must be well-formed."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 874,
+      "outputTokens" : 1220,
+      "wallMillis" : 59294,
+      "loadMillis" : 0,
+      "evalMillis" : 58961
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "foreach-async-cancel",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "foreach-async" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 798,
+      "outputTokens" : 1205,
+      "wallMillis" : 57751,
+      "loadMillis" : 0,
+      "evalMillis" : 56645
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "mongo-query-injection",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "query-injection" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 850,
+      "outputTokens" : 939,
+      "wallMillis" : 45802,
+      "loadMillis" : 0,
+      "evalMillis" : 44501
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "mongo-save-overwrites",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "save-overwrites" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 701,
+      "outputTokens" : 1087,
+      "wallMillis" : 52912,
+      "loadMillis" : 0,
+      "evalMillis" : 52793
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "optional-get-missing-fund",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "optional-get" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 687,
+      "outputTokens" : 867,
+      "wallMillis" : 42433,
+      "loadMillis" : 0,
+      "evalMillis" : 41606
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "pagination-off-by-one",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "off-by-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 923,
+      "outputTokens" : 988,
+      "wallMillis" : 43929,
+      "loadMillis" : 0,
+      "evalMillis" : 43809
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "price-cache-race",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "unsafe-map" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 833,
+      "outputTokens" : 1597,
+      "wallMillis" : 83559,
+      "loadMillis" : 1,
+      "evalMillis" : 83366
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "pricing-key-in-code",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "hardcoded-key", "key-in-logs" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 956,
+      "outputTokens" : 1074,
+      "wallMillis" : 54420,
+      "loadMillis" : 1,
+      "evalMillis" : 52749
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "allocation-n-plus-one",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "n-plus-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 806,
+      "outputTokens" : 1233,
+      "wallMillis" : 66113,
+      "loadMillis" : 0,
+      "evalMillis" : 65779
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "boxed-long-compare",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "boxed-compare" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 754,
+      "outputTokens" : 1467,
+      "wallMillis" : 71000,
+      "loadMillis" : 0,
+      "evalMillis" : 70637
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "cancel-endpoint-no-auth",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "missing-auth" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 646,
+      "outputTokens" : 1237,
+      "wallMillis" : 61862,
+      "loadMillis" : 0,
+      "evalMillis" : 61552
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "clean-extract-validation",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 762,
+      "outputTokens" : 1461,
+      "wallMillis" : 61601,
+      "loadMillis" : 0,
+      "evalMillis" : 61292
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "clean-notional-format",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "risk",
+      "severity" : "low",
+      "file" : "web/src/format/notional.ts",
+      "line" : 9,
+      "lineChecked" : true,
+      "title" : "Hardcoded 'en-US' locale",
+      "detail" : "The locale is fixed to 'en-US' for every currency. For a financial blotter this is likely intentional, but if users in, say, a German or Japanese office expect their own grouping/decimal conventions, they will see US-style output. If multi-locale support is ever needed, the locale should be parameterised or read from the user's session. Not a bug today, just worth noting."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 1003,
+      "outputTokens" : 1785,
+      "wallMillis" : 92796,
+      "loadMillis" : 0,
+      "evalMillis" : 92400
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "csv-reader-leak",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "reader-leak" ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "bug",
+      "severity" : "low",
+      "file" : "src/main/java/com/acme/oms/imports/TradeCsvImporter.java",
+      "line" : 24,
+      "lineChecked" : true,
+      "title" : "No guard for blank or whitespace-only lines",
+      "detail" : "A trailing newline or a blank line in the middle of the file will pass the `!= null` check on line 23 and be handed to `Trade.fromCsv(\"\" )`. If that method does not handle an empty string, it will throw and (combined with the leak above) also prevent the reader from being closed. A simple `if (line.isBlank()) continue;` before line 24 would make the parser robust to incidental blank lines."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 874,
+      "outputTokens" : 1190,
+      "wallMillis" : 60661,
+      "loadMillis" : 0,
+      "evalMillis" : 60281
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "foreach-async-cancel",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "foreach-async" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 3,
+    "stats" : {
+      "promptTokens" : 798,
+      "outputTokens" : 1351,
+      "wallMillis" : 61844,
+      "loadMillis" : 0,
+      "evalMillis" : 61524
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "mongo-query-injection",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "query-injection" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 850,
+      "outputTokens" : 1182,
+      "wallMillis" : 60863,
+      "loadMillis" : 0,
+      "evalMillis" : 60449
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "mongo-save-overwrites",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "save-overwrites" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 701,
+      "outputTokens" : 783,
+      "wallMillis" : 36373,
+      "loadMillis" : 1,
+      "evalMillis" : 36058
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "optional-get-missing-fund",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "optional-get" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 687,
+      "outputTokens" : 900,
+      "wallMillis" : 46285,
+      "loadMillis" : 1,
+      "evalMillis" : 45973
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "pagination-off-by-one",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "off-by-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 923,
+      "outputTokens" : 1143,
+      "wallMillis" : 58504,
+      "loadMillis" : 1,
+      "evalMillis" : 58102
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "price-cache-race",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "unsafe-map" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 833,
+      "outputTokens" : 1373,
+      "wallMillis" : 72525,
+      "loadMillis" : 0,
+      "evalMillis" : 72396
+    }
+  }, {
+    "model" : "qwen3.8:27b",
+    "case" : "pricing-key-in-code",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "hardcoded-key", "key-in-logs" ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "risk",
+      "severity" : "medium",
+      "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+      "line" : 19,
+      "lineChecked" : true,
+      "title" : "No connect or read timeout configured",
+      "detail" : "The RestClient is built with only `baseUrl`, a default header, and an interceptor. Without explicit `connectTimeout` / `readTimeout` settings the client will rely on the JVM default (infinite read timeout for the default `JdkClientHttpRequestFactory`). A slow or unresponsive pricing endpoint can therefore block a request thread indefinitely. Add `.requestFactory(new JdkClientHttpRequestFactory(...))` with sensible timeouts, or configure them via Spring properties."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 956,
+      "outputTokens" : 995,
+      "wallMillis" : 52033,
+      "loadMillis" : 0,
+      "evalMillis" : 51635
+    }
+  } ]
+}

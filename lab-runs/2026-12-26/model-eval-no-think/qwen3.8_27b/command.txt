@@ -1,0 +1,1 @@
+cd model-eval && mvn -q compile exec:java -Dexec.args="--models qwen3.8:27b --runs 1 --no-think --out 'lab-runs/2026-12-26/model-eval-no-think/qwen3.8_27b'"

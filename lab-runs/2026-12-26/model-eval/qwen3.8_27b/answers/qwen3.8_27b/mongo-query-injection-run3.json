@@ -1,0 +1,51 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "mongo-query-injection",
+  "run" : 3,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "query-injection",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ 1, 2 ]
+  },
+  "findings" : [ {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/order/OrderSearchRepository.java",
+    "line" : 21,
+    "lineChecked" : true,
+    "title" : "MongoDB query injection via string concatenation",
+    "detail" : "The user-supplied `traderName` is concatenated directly into a `BasicQuery` JSON string. An attacker can supply input such as `'} || { 'x': '` to break out of the intended filter, or use regex metacharacters (e.g. `.*/.*/`) to widen the match. Replace the hand-built query with Spring Data's `Criteria` API: `Criteria criteria = Criteria.where(\"trader\").is(traderName); Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, \"bookedAt\"));` which properly escapes the value and avoids injection entirely."
+  }, {
+    "kind" : "bug",
+    "severity" : "medium",
+    "file" : "src/main/java/com/acme/oms/order/OrderSearchRepository.java",
+    "line" : 20,
+    "lineChecked" : true,
+    "title" : "No null or blank guard on traderName",
+    "detail" : "If `traderName` is `null`, Java string concatenation produces the literal string `\"null\"`, so the query silently searches for a trader whose name is the text \"null\" instead of returning an empty list or throwing. If it is an empty string, every document in the collection is returned. Add an early `Objects.requireNonNull` / blank check and return an empty list (or throw an `IllegalArgumentException`) for null/blank input."
+  }, {
+    "kind" : "risk",
+    "severity" : "medium",
+    "file" : "src/main/java/com/acme/oms/order/OrderSearchRepository.java",
+    "line" : 23,
+    "lineChecked" : true,
+    "title" : "Unbounded result set",
+    "detail" : "`mongoTemplate.find` returns every matching document with no limit. A trader with a large order history (or an injection-bypassed query) could return millions of documents, exhausting heap and connection resources. Apply a sensible `Limit` on the `Query` (e.g. `.limit(100)`) or use `mongoTemplate.find(query, Order.class, pageable)` so the caller controls pagination."
+  } ],
+  "stats" : {
+    "promptTokens" : 850,
+    "outputTokens" : 1182,
+    "wallMillis" : 60863,
+    "loadMillis" : 0,
+    "evalMillis" : 60449
+  },
+  "answer" : "{\n  \"summary\": \"This PR adds a new OrderSearchRepository that queries MongoDB for orders by a trader name entered in a search box, sorted newest-first. The implementation constructs the MongoDB query via raw string concatenation of user input, which is a severe injection vulnerability. Beyond the security issue, there is no guard against null/blank input and no result-size limit.\",\n  \"findings\": [\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/order/OrderSearchRepository.java\",\n      \"line\": 21,\n      \"title\": \"MongoDB query injection via string concatenation\",\n      \"detail\": \"The user-supplied `traderName` is concatenated directly into a `BasicQuery` JSON string. An attacker can supply input such as `'} || { 'x': '` to break out of the intended filter, or use regex metacharacters (e.g. `.*/.*/`) to widen the match. Replace the hand-built query with Spring Data's `Criteria` API: `Criteria criteria = Criteria.where(\\\"trader\\\").is(traderName); Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, \\\"bookedAt\\\"));` which properly escapes the value and avoids injection entirely.\"\n    },\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"medium\",\n      \"file\": \"src/main/java/com/acme/oms/order/OrderSearchRepository.java\",\n      \"line\": 20,\n      \"title\": \"No null or blank guard on traderName\",\n      \"detail\": \"If `traderName` is `null`, Java string concatenation produces the literal string `\\\"null\\\"`, so the query silently searches for a trader whose name is the text \\\"null\\\" instead of returning an empty list or throwing. If it is an empty string, every document in the collection is returned. Add an early `Objects.requireNonNull` / blank check and return an empty list (or throw an `IllegalArgumentException`) for null/blank input.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"medium\",\n      \"file\": \"src/main/java/com/acme/oms/order/OrderSearchRepository.java\",\n      \"line\": 23,\n      \"title\": \"Unbounded result set\",\n      \"detail\": \"`mongoTemplate.find` returns every matching document with no limit. A trader with a large order history (or an injection-bypassed query) could return millions of documents, exhausting heap and connection resources. Apply a sensible `Limit` on the `Query` (e.g. `.limit(100)`) or use `mongoTemplate.find(query, Order.class, pageable)` so the caller controls pagination.\"\n    }\n  ]\n}",
+  "thinking" : "Let me analyze this pull request carefully.\n\nThe change adds a new `OrderSearchRepository` class that searches orders by trader name. Let me look for bugs and risks.\n\n**Critical issue: MongoDB Query Injection**\n\nLine 21: `BasicQuery query = new BasicQuery(\"{ 'trader': '\" + traderName + \"' }\");`\n\nThis is a classic query injection vulnerability. The `traderName` parameter comes directly from user input (the search box) and is concatenated directly into the MongoDB query string. An attacker could input something like:\n- `' } }` to break out of the query\n- `x' } db.orders.find({})` or similar\n- `'} ; db.orders.drop()` type attacks\n\nIn MongoDB, a malicious input like `' } || { 'injected': 1 }` or simply `' }` could break the query structure. More practically, an attacker could type `foo' } $or: [{ 'trader': 'anything` to inject additional query conditions, or use regex injections like `.*` to bypass restrictions.\n\nThis is a HIGH severity security issue. The fix would be to use `Criteria` from Spring Data MongoDB instead of string concatenation:\n```java\nCriteria criteria = Criteria.where(\"trader\").is(traderName);\nQuery query = new Query(criteria);\n```\n\nOr at minimum, use `BasicQuery` with a proper parameterized approach (though MongoDB doesn't have parameterized queries in the traditional sense, Spring Data's `Criteria` API handles escaping properly).\n\n**Other observations:**\n- The query looks for an exact match on `trader` field. The PR description says \"search box\" which might imply partial/fuzzy matching, but that's a design choice, not a bug per se.\n- No null/empty check on `traderName` - if null is passed, it would produce `{ 'trader': 'null' }` or throw a NullPointerException in string concatenation. Actually in Java, `\"...\" + null + \"...\"` produces the string \"null\", so it won't throw NPE but will search for the literal string \"null\". That's a minor issue.\n- No limit on results - could return unbounded data. But that's more of a performance concern.\n\nLet me focus on the main findings:\n\n1. **HIGH severity bug/risk**: MongoDB query injection on line 21. This is the most critical issue.\n2. **LOW severity**: No null/blank check on `traderName` - passing null would search for the literal string \"null\" instead of handling it gracefully.\n3. **MEDIUM severity/risk**: No result limit - unbounded query on a potentially large collection.\n\nLet me structure the response."
+}

@@ -1,0 +1,38 @@
+  Model
+    architecture        qwen3_5            
+    parameters          29.7B              
+    context length      262144             
+    embedding length    5120               
+    quantization        nvfp4              
+    requires            0.40.12            
+    renderer            qwen3.8            
+    parser              qwen3.5            
+    template source     renderer_parser    
+
+  Capabilities
+    completion     
+    vision         
+    tools          
+    thinking       
+        levels     false, low, medium, xhigh    
+        default    medium                       
+
+  Parameters
+    draft_num_predict    7       
+    min_p                0       
+    presence_penalty     0       
+    repeat_penalty       1       
+    temperature          1       
+    top_k                20      
+    top_p                0.95    
+
+  License
+    Apache License                                                                                          
+    Notice: Qwen3.8-27B (target) is provided by Qwen and licensed under the Apache License                  
+      2.0, as declared by the publisher at https://huggingface.co/Qwen/Qwen3.8-27B (revision                  
+      37561816e66b5b9153b1b64c10968c18c1e6f4a0).                                                              
+    Apache License                                                                                          
+    Notice: Qwen3.8-27B-DFlash2 (draft) is provided by Inco AI and licensed under the Apache License        
+      2.0, as declared by the publisher at https://huggingface.co/incoai/Qwen3.8-27B-DFlash2 (revision        
+      015e795645c74b1a0eeef3b570031fb62e769bc5).                                                              
+

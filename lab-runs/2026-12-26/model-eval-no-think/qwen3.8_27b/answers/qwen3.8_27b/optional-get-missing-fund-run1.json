@@ -1,0 +1,35 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "optional-get-missing-fund",
+  "run" : 1,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "optional-get",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ ]
+  },
+  "findings" : [ {
+    "kind" : "bug",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/fund/FundService.java",
+    "line" : 27,
+    "lineChecked" : true,
+    "title" : "Missing null/empty check on Optional",
+    "detail" : "Calling .get() on the Optional returned by fundRepository.findById(fundId) will throw a NoSuchElementException if the fund is not found. The caller (alerting job) is not protected from this exception. The method should check .isPresent() or use .orElse(null) / .map() to handle missing funds gracefully, or the caller should be updated to handle the exception."
+  } ],
+  "stats" : {
+    "promptTokens" : 689,
+    "outputTokens" : 250,
+    "wallMillis" : 11602,
+    "loadMillis" : 0,
+    "evalMillis" : 11272
+  },
+  "answer" : "{\n  \"summary\": \"This change adds a method to FundService that looks up a fund by ID and returns its manager's email address for use in breach alerting. The implementation directly dereferences the Optional returned by findById without checking for presence, which will throw an exception if the fund does not exist. This is risky because the alerting job may encounter invalid or stale fund IDs, causing the alert to fail or the job to crash.\",\n  \"findings\": [\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/fund/FundService.java\",\n      \"line\": 27,\n      \"title\": \"Missing null/empty check on Optional\",\n      \"detail\": \"Calling .get() on the Optional returned by fundRepository.findById(fundId) will throw a NoSuchElementException if the fund is not found. The caller (alerting job) is not protected from this exception. The method should check .isPresent() or use .orElse(null) / .map() to handle missing funds gracefully, or the caller should be updated to handle the exception.\"\n    }\n  ]\n}",
+  "thinking" : ""
+}

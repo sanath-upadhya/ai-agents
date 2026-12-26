@@ -1,0 +1,35 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "boxed-long-compare",
+  "run" : 1,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "boxed-compare",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ ]
+  },
+  "findings" : [ {
+    "kind" : "bug",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java",
+    "line" : 29,
+    "lineChecked" : true,
+    "title" : "Incorrect Long comparison",
+    "detail" : "The code uses `booked == max` to compare two `Long` objects. This compares memory references instead of numerical values, so it returns false unless the objects are identical (e.g., both within the -128 to 127 cache range). For typical financial quantities, this logic is broken and will fail to block orders at the limit. Use `Objects.equals(booked, max)` or `.longValue()` comparison."
+  } ],
+  "stats" : {
+    "promptTokens" : 756,
+    "outputTokens" : 251,
+    "wallMillis" : 9095,
+    "loadMillis" : 0,
+    "evalMillis" : 8785
+  },
+  "answer" : "{\n  \"summary\": \"This change adds a compliance check to block orders when their quantity reaches the instrument's maximum. It introduces an `isAtLimit` helper method that compares two `Long` objects using the `==` operator. This is highly risky because `Long` object comparison uses reference equality rather than value equality, which will cause false negatives and allow excessive orders to bypass the limit.\",\n  \"findings\": [\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java\",\n      \"line\": 29,\n      \"title\": \"Incorrect Long comparison\",\n      \"detail\": \"The code uses `booked == max` to compare two `Long` objects. This compares memory references instead of numerical values, so it returns false unless the objects are identical (e.g., both within the -128 to 127 cache range). For typical financial quantities, this logic is broken and will fail to block orders at the limit. Use `Objects.equals(booked, max)` or `.longValue()` comparison.\"\n    }\n  ]\n}",
+  "thinking" : ""
+}

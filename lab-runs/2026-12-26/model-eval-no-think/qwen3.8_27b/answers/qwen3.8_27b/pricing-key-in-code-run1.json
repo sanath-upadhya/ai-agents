@@ -1,0 +1,51 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "pricing-key-in-code",
+  "run" : 1,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "hardcoded-key",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ "key-in-logs" ],
+    "falseAlarms" : [ 1, 2 ],
+    "duplicates" : [ ]
+  },
+  "findings" : [ {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 15,
+    "lineChecked" : true,
+    "title" : "Hard-coded API key in source",
+    "detail" : "The pricing vendor's API key is embedded as a constant in the application code, which exposes it to anyone with access to the repository or built artifact. It should be read from a secure external source (e.g., `@Value(\"${pricing.api-key}\")` backed by a secret manager) and never committed to version control."
+  }, {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 23,
+    "lineChecked" : true,
+    "title" : "API key logged at info level",
+    "detail" : "The interceptor reads the `X-Api-Key` header and passes it to `logRequest`, which writes it to the log via `log.info`. This leaks the secret into log files and log aggregation systems. Remove the key from the log message or mask it, and consider downgrading the log level for diagnostic output."
+  }, {
+    "kind" : "bug",
+    "severity" : "low",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 23,
+    "lineChecked" : true,
+    "title" : "Interceptor logs before request is executed",
+    "detail" : "The interceptor logs the request URI and API key before calling `execution.execute`, so logs will show attempted calls that may fail downstream. This is not incorrect per se, but it can create misleading audit trails. If logging is kept, it should happen after a successful execution or clearly mark it as 'attempting to call'."
+  } ],
+  "stats" : {
+    "promptTokens" : 958,
+    "outputTokens" : 504,
+    "wallMillis" : 24008,
+    "loadMillis" : 0,
+    "evalMillis" : 23557
+  },
+  "answer" : "{\n  \"summary\": \"The change introduces a Spring `@Configuration` that builds a `RestClient` for a pricing vendor, but it hard-codes the vendor's API key in source code and logs the key on every request. These are security and data-leak issues rather than logic bugs. The rest of the wiring (baseUrl injection, interceptor execution) looks syntactically fine.\",\n  \"findings\": [\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 15,\n      \"title\": \"Hard-coded API key in source\",\n      \"detail\": \"The pricing vendor's API key is embedded as a constant in the application code, which exposes it to anyone with access to the repository or built artifact. It should be read from a secure external source (e.g., `@Value(\\\"${pricing.api-key}\\\")` backed by a secret manager) and never committed to version control.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 23,\n      \"title\": \"API key logged at info level\",\n      \"detail\": \"The interceptor reads the `X-Api-Key` header and passes it to `logRequest`, which writes it to the log via `log.info`. This leaks the secret into log files and log aggregation systems. Remove the key from the log message or mask it, and consider downgrading the log level for diagnostic output.\"\n    },\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"low\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 23,\n      \"title\": \"Interceptor logs before request is executed\",\n      \"detail\": \"The interceptor logs the request URI and API key before calling `execution.execute`, so logs will show attempted calls that may fail downstream. This is not incorrect per se, but it can create misleading audit trails. If logging is kept, it should happen after a successful execution or clearly mark it as 'attempting to call'.\"\n    }\n  ]\n}",
+  "thinking" : ""
+}

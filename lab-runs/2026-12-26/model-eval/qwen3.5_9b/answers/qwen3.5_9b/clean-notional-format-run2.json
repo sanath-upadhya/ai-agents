@@ -1,0 +1,38 @@
+{
+  "model" : "qwen3.5:9b",
+  "case" : "clean-notional-format",
+  "run" : 2,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ 0, 1 ],
+    "duplicates" : [ ]
+  },
+  "findings" : [ {
+    "kind" : "bug",
+    "severity" : "medium",
+    "file" : "web/src/format/notional.ts",
+    "line" : 12,
+    "lineChecked" : true,
+    "title" : "No validation for invalid currency codes at runtime",
+    "detail" : "If formatNotional is called with a currency not in the CurrencyCode type (e.g., 'GBP' if it wasn't defined), formatters.get() returns undefined and line 12 calls .format() on undefined, causing a runtime error. Consider adding validation to ensure only valid codes are used."
+  }, {
+    "kind" : "bug",
+    "severity" : "low",
+    "file" : "web/src/format/notional.ts",
+    "line" : 6,
+    "lineChecked" : true,
+    "title" : "No NaN validation for input value",
+    "detail" : "If a NaN is passed to formatNotional, Intl.NumberFormat may produce unexpected results or throw. Consider validating that the number parameter is finite using Number.isFinite(value) before formatting."
+  } ],
+  "stats" : {
+    "promptTokens" : 1003,
+    "outputTokens" : 985,
+    "wallMillis" : 26096,
+    "loadMillis" : 0,
+    "evalMillis" : 26058
+  },
+  "answer" : "{\n  \"summary\": \"This PR adds a currency formatting utility function with Intl.NumberFormat and includes tests. The change appears correct overall but has two potential runtime issues: no validation for invalid currency codes or NaN values would cause crashes at line 12, as there's no type check enforcement outside TypeScript compilation.\",\n  \"findings\": [\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"medium\",\n      \"file\": \"web/src/format/notional.ts\",\n      \"line\": 12,\n      \"title\": \"No validation for invalid currency codes at runtime\",\n      \"detail\": \"If formatNotional is called with a currency not in the CurrencyCode type (e.g., 'GBP' if it wasn't defined), formatters.get() returns undefined and line 12 calls .format() on undefined, causing a runtime error. Consider adding validation to ensure only valid codes are used.\"\n    },\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"low\",\n      \"file\": \"web/src/format/notional.ts\",\n      \"line\": 6,\n      \"title\": \"No NaN validation for input value\",\n      \"detail\": \"If a NaN is passed to formatNotional, Intl.NumberFormat may produce unexpected results or throw. Consider validating that the number parameter is finite using Number.isFinite(value) before formatting.\"\n    }\n  ]\n}",
+  "thinking" : "The user wants me to review a pull request and report any bugs or risky spots I find. The change adds a notional formatter utility function for formatting currency values.\n\nLet me analyze the code:\n\n**File: web/src/format/notional.ts**\n- Line 1: `export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'JPY';` - Looks fine, defines a union type for currency codes.\n- Line 3: `const formatters = new Map<CurrencyCode, Intl.NumberFormat>();` - Creates a cache for formatters (memoization).\n- Line 6-12: The `formatNotional` function that formats numbers with currency symbols and decimals.\n\n**Potential issues to check:**\n\n1. **Missing await**: None needed here, no async operations.\n\n2. **Null/undefined handling**: The function expects `value: number` and `currency: CurrencyCode`. \n   - What if `value` is NaN? `Intl.NumberFormat` should handle it but might produce unexpected output.\n   - What if `currency` is not one of the defined codes? The Map.get() would return undefined, causing a call on undefined which would crash at runtime (line 12).\n\n3. **Security/Risky spots**: \n   - This is just a formatter, no security concerns here.\n   - The CurrencyCode type only allows specific values, but TypeScript doesn't enforce this at runtime. If someone passes 'XYZ', the Map.get() returns undefined and calling `.format()` on undefined would throw an error.\n\n4. **The cache implementation**: \n   - The cache stores formatters per currency code. This is fine.\n   - However, there's a potential issue: if `formatter` from line 7 is null (undefined), the code tries to reassign it. But what if the value passed is NaN or invalid?\n\n5. **Line numbers**: I need to be careful about which line number to report for removed lines (\"-\" lines have no number, use nearest numbered line).\n   \n   Looking at the actual diff format, these are new files being added (0,0 as start), so all lines shown have line numbers that match the file.\n\nThe main concerns I see:\n\n1. **Type Safety**: The CurrencyCode type doesn't enforce runtime validation. If someone passes an invalid currency code, `formatters.get(currency)` returns undefined, and calling `.format()` on undefined would crash (line 12).\n\n2. **NaN Handling**: No validation for NaN values passed to the formatter (line 6). Intl.NumberFormat(NaN) might not behave as expected.\n   \n3. **Missing Input Validation**: The function assumes inputs are always valid when they could be anything in TypeScript.\n\nLet me check what's actually risky here:\n\nFor a formatter utility like this, passing an invalid currency code would cause a runtime error when calling `.format()` on undefined at line 12. Similarly, NaN or null values passed as the number parameter wouldn't be caught before reaching the formatter. These are real bugs where invalid inputs silently crash the application. Since this is new code with no prior context about how it's consumed in the app, adding runtime validation could prevent unexpected failures when used in production."
+}

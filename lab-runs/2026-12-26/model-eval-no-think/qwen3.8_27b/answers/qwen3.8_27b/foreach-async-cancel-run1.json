@@ -1,0 +1,43 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "foreach-async-cancel",
+  "run" : 1,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "foreach-async",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ 1 ]
+  },
+  "findings" : [ {
+    "kind" : "bug",
+    "severity" : "high",
+    "file" : "web/src/orders/orderService.ts",
+    "line" : 14,
+    "lineChecked" : true,
+    "title" : "Unawaited async loop in cancelOrders",
+    "detail" : "Array.prototype.forEach does not await promises returned by its callback, so the awaits on lines 15-16 never block execution. The function returns { ok: true, cancelled: ids.length } immediately before any database or audit updates finish, making the result incorrect and discarding errors. Replace the forEach with a for...of loop or Promise.all so the cancellations actually complete."
+  }, {
+    "kind" : "risk",
+    "severity" : "medium",
+    "file" : "web/src/orders/orderService.ts",
+    "line" : 14,
+    "lineChecked" : true,
+    "title" : "Unbounded concurrent updates and error loss",
+    "detail" : "Firing all updates concurrently without throttling can overwhelm the database or audit service, and because the promises are detached, any rejection from orderRepo.updateStatus or audit.record is an unhandled promise rejection that silently corrupts the audit trail. Add proper error handling (e.g. try/catch around awaited calls) and consider batching or limiting concurrency."
+  } ],
+  "stats" : {
+    "promptTokens" : 800,
+    "outputTokens" : 360,
+    "wallMillis" : 16076,
+    "loadMillis" : 1,
+    "evalMillis" : 15771
+  },
+  "answer" : "{\n  \"summary\": \"The change adds a cancelOrders function intended to cancel multiple orders in bulk. It incorrectly uses a synchronous forEach to execute asynchronous operations without awaiting them, meaning the function returns before the cancellations actually complete. This creates a significant bug where the result is unreliable and errors are swallowed, plus it introduces a race condition if multiple calls overlap.\",\n  \"findings\": [\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"high\",\n      \"file\": \"web/src/orders/orderService.ts\",\n      \"line\": 14,\n      \"title\": \"Unawaited async loop in cancelOrders\",\n      \"detail\": \"Array.prototype.forEach does not await promises returned by its callback, so the awaits on lines 15-16 never block execution. The function returns { ok: true, cancelled: ids.length } immediately before any database or audit updates finish, making the result incorrect and discarding errors. Replace the forEach with a for...of loop or Promise.all so the cancellations actually complete.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"medium\",\n      \"file\": \"web/src/orders/orderService.ts\",\n      \"line\": 14,\n      \"title\": \"Unbounded concurrent updates and error loss\",\n      \"detail\": \"Firing all updates concurrently without throttling can overwhelm the database or audit service, and because the promises are detached, any rejection from orderRepo.updateStatus or audit.record is an unhandled promise rejection that silently corrupts the audit trail. Add proper error handling (e.g. try/catch around awaited calls) and consider batching or limiting concurrency.\"\n    }\n  ]\n}",
+  "thinking" : ""
+}

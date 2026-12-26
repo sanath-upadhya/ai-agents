@@ -1,0 +1,51 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "boxed-long-compare",
+  "run" : 1,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "boxed-compare",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ 2 ],
+    "duplicates" : [ 1 ]
+  },
+  "findings" : [ {
+    "kind" : "bug",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java",
+    "line" : 29,
+    "lineChecked" : true,
+    "title" : "Long objects compared with == (reference identity)",
+    "detail" : "`booked == max` compares two boxed Long references, not their numeric values. For any quantity outside the JVM's Long cache range (-128 to 127), two Longs holding the same value will not be `==`, so `isAtLimit` will return false and orders will never be blocked. Use `booked.equals(max)` or `Objects.equals(booked, max)` (the latter also handles nulls), or unbox explicitly with `booked.longValue() == max.longValue()` after null-checking both."
+  }, {
+    "kind" : "risk",
+    "severity" : "medium",
+    "file" : "src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java",
+    "line" : 29,
+    "lineChecked" : true,
+    "title" : "Null-safe comparison missing for boxed Longs",
+    "detail" : "If `order.getQuantity()` or `limit.getMaxQuantity()` can return null, the `==` (or even `.equals()`) call will silently treat null as 'not at limit'. Guard against nulls explicitly (e.g. `Objects.equals(booked, max)`) or document that both fields are guaranteed non-null, to avoid a NullPointerException or a false pass."
+  }, {
+    "kind" : "risk",
+    "severity" : "low",
+    "file" : "src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java",
+    "line" : 19,
+    "lineChecked" : true,
+    "title" : "Equality vs. threshold check",
+    "detail" : "The method name and the `==` comparison block only when the quantity is exactly equal to the limit. If an order can overshoot (e.g. 150 when max is 100), it will pass the check. Consider using `>=` (i.e. `booked >= max`) so the limit is a hard ceiling. This is a semantic question for the author, but worth confirming with compliance."
+  } ],
+  "stats" : {
+    "promptTokens" : 754,
+    "outputTokens" : 1242,
+    "wallMillis" : 53850,
+    "loadMillis" : 0,
+    "evalMillis" : 51425
+  },
+  "answer" : "{\n  \"summary\": \"This PR adds a quantity-limit check that blocks orders when they reach an instrument's maximum quantity. The core logic has a critical bug: it compares two java.lang.Long objects with ==, which tests reference identity, not numeric equality, so the check will almost never fire for realistic quantities. The change is low in scope but high in risk because the compliance gate it implements will silently pass all orders.\",\n  \"findings\": [\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java\",\n      \"line\": 29,\n      \"title\": \"Long objects compared with == (reference identity)\",\n      \"detail\": \"`booked == max` compares two boxed Long references, not their numeric values. For any quantity outside the JVM's Long cache range (-128 to 127), two Longs holding the same value will not be `==`, so `isAtLimit` will return false and orders will never be blocked. Use `booked.equals(max)` or `Objects.equals(booked, max)` (the latter also handles nulls), or unbox explicitly with `booked.longValue() == max.longValue()` after null-checking both.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"medium\",\n      \"file\": \"src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java\",\n      \"line\": 29,\n      \"title\": \"Null-safe comparison missing for boxed Longs\",\n      \"detail\": \"If `order.getQuantity()` or `limit.getMaxQuantity()` can return null, the `==` (or even `.equals()`) call will silently treat null as 'not at limit'. Guard against nulls explicitly (e.g. `Objects.equals(booked, max)`) or document that both fields are guaranteed non-null, to avoid a NullPointerException or a false pass.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"low\",\n      \"file\": \"src/main/java/com/acme/oms/compliance/QuantityLimitChecker.java\",\n      \"line\": 19,\n      \"title\": \"Equality vs. threshold check\",\n      \"detail\": \"The method name and the `==` comparison block only when the quantity is exactly equal to the limit. If an order can overshoot (e.g. 150 when max is 100), it will pass the check. Consider using `>=` (i.e. `booked >= max`) so the limit is a hard ceiling. This is a semantic question for the author, but worth confirming with compliance.\"\n    }\n  ]\n}",
+  "thinking" : "The user wants me to review a pull request that adds a quantity limit check for orders. Let me analyze the diff carefully.\n\nThe key change is in `QuantityLimitChecker.java`:\n\n1. A new method `isAtLimit` is added that compares `order.getQuantity()` (a `Long`) with `limit.getMaxQuantity()` (a `Long`) using `==`.\n2. This is used in the check method to block orders when at the limit.\n\nThe critical bug here: `Long` objects compared with `==` in Java compare object references, not values. The comment even says \"Order.getQuantity() and Limit.getMaxQuantity() both return java.lang.Long.\" Using `==` on two `Long` objects will only return `true` if they are the same object reference (or if both are within the cached range of -128 to 127, due to `Long.valueOf` caching). For typical order quantities (which are likely larger numbers), this comparison will almost always return `false`, meaning the limit check will never trigger.\n\nThis is a classic Java bug - comparing `Long` (boxed) with `==` instead of `.equals()` or `.longValue() == .longValue()` or `Objects.equals()`.\n\nAdditionally, there's a null handling concern: `booked` or `max` could potentially be null (the method doesn't check for null on `max`, though `limit` itself was checked for null earlier). If `max` is null, `booked == max` would only be true if `booked` is also null. But the main issue is the reference comparison.\n\nLet me also consider: should it be `>=` instead of `==`? The title says \"Block orders at the quantity limit\" and the description says \"blocked once they reach the instrument's maximum quantity.\" If it's \"at the limit,\" then `==` might be intentional (block when exactly at the limit, but not above). But typically you'd want `>=` to also block overshooting. However, the description says \"at the quantity limit\" which could mean exactly at it. I'll mention this as a lower-severity concern but the main bug is the `==` on Long objects.\n\nActually, re-reading: \"blocked once they reach the instrument's maximum quantity\" - \"reach\" suggests `>=` might be more appropriate, but the PR title says \"at the quantity limit\" which is ambiguous. I'll focus on the clear bug (Long == comparison) and mention the `>=` vs `==` as a secondary concern.\n\nLet me structure my findings:\n\n1. **High severity bug**: `Long == Long` reference comparison on line 29. This is the main bug.\n2. **Medium/Low**: Potential null for `max` (limit.getMaxQuantity() could return null) - but this is less clear since we don't know the schema.\n3. **Low/Medium**: `==` vs `>=` - the semantics might be wrong if orders can overshoot.\n\nI'll focus on the clear bug and maybe the >= question."
+}

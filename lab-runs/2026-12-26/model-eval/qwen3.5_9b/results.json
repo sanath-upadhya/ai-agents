@@ -1,0 +1,754 @@
+{
+  "started" : "2026-12-26T15:24:35.644726Z",
+  "finished" : "2026-12-26T16:07:34.896698Z",
+  "settings" : {
+    "ollamaUrl" : "http://localhost:11434",
+    "contextTokens" : 32768,
+    "think" : true,
+    "temperature" : 1.0,
+    "topP" : 0.95,
+    "topK" : 20,
+    "seed" : null,
+    "timeoutSec" : 900
+  },
+  "runsPerCase" : 3,
+  "lineTolerance" : 3,
+  "cases" : [ "allocation-n-plus-one", "boxed-long-compare", "cancel-endpoint-no-auth", "clean-extract-validation", "clean-notional-format", "csv-reader-leak", "foreach-async-cancel", "mongo-query-injection", "mongo-save-overwrites", "optional-get-missing-fund", "pagination-off-by-one", "price-cache-race", "pricing-key-in-code" ],
+  "models" : [ {
+    "model" : "qwen3.5:9b",
+    "reviews" : 39,
+    "failedReviews" : 0,
+    "planted" : 36,
+    "caught" : 33,
+    "named" : 32,
+    "highPlanted" : 24,
+    "highCaught" : 24,
+    "falseAlarms" : 6,
+    "cleanReviews" : 6,
+    "falseAlarmsOnClean" : 3,
+    "duplicates" : 21,
+    "findingsWithLine" : 60,
+    "findingsOnShownLines" : 60,
+    "loadMillis" : 3,
+    "medianReviewMillis" : 24044,
+    "slowestReviewMillis" : 679600,
+    "meanOutputTokens" : 2497.6923076923076,
+    "medianTokensPerSecond" : 38.056471558120364,
+    "thinkingTurnedOff" : false,
+    "caughtByIssue" : {
+      "n-plus-one" : 3,
+      "boxed-compare" : 3,
+      "missing-auth" : 3,
+      "reader-leak" : 0,
+      "foreach-async" : 3,
+      "query-injection" : 3,
+      "save-overwrites" : 3,
+      "optional-get" : 3,
+      "off-by-one" : 3,
+      "unsafe-map" : 3,
+      "hardcoded-key" : 3,
+      "key-in-logs" : 3
+    },
+    "plantedByCategory" : {
+      "performance" : 3,
+      "logic" : 6,
+      "security" : 12,
+      "resource-leak" : 3,
+      "async" : 3,
+      "data-loss" : 3,
+      "null-handling" : 3,
+      "concurrency" : 3
+    },
+    "caughtByCategory" : {
+      "performance" : 3,
+      "logic" : 6,
+      "security" : 12,
+      "resource-leak" : 0,
+      "async" : 3,
+      "data-loss" : 3,
+      "null-handling" : 3,
+      "concurrency" : 3
+    },
+    "recall" : 0.9166666666666666,
+    "namedRecall" : 0.8888888888888888,
+    "highSeverityRecall" : 1.0,
+    "precision" : 0.8461538461538461,
+    "f1" : 0.8799999999999999,
+    "falseAlarmsPerCleanReview" : 0.5,
+    "lineAccuracy" : 1.0
+  } ],
+  "skippedModels" : { },
+  "reviews" : [ {
+    "model" : "qwen3.5:9b",
+    "case" : "allocation-n-plus-one",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "n-plus-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 806,
+      "outputTokens" : 845,
+      "wallMillis" : 21771,
+      "loadMillis" : 0,
+      "evalMillis" : 20923
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "boxed-long-compare",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "boxed-compare" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 754,
+      "outputTokens" : 4606,
+      "wallMillis" : 115869,
+      "loadMillis" : 0,
+      "evalMillis" : 115190
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "cancel-endpoint-no-auth",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "missing-auth" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 646,
+      "outputTokens" : 947,
+      "wallMillis" : 24143,
+      "loadMillis" : 0,
+      "evalMillis" : 23940
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "clean-extract-validation",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 762,
+      "outputTokens" : 25851,
+      "wallMillis" : 679600,
+      "loadMillis" : 0,
+      "evalMillis" : 679280
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "clean-notional-format",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 1003,
+      "outputTokens" : 962,
+      "wallMillis" : 26492,
+      "loadMillis" : 0,
+      "evalMillis" : 25944
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "csv-reader-leak",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ "reader-leak" ],
+    "falseAlarms" : [ {
+      "kind" : "risk",
+      "severity" : "medium",
+      "file" : "src/main/java/com/acme/oms/imports/TradeCsvImporter.java",
+      "line" : 24,
+      "lineChecked" : true,
+      "title" : "Resource leak on loop exception",
+      "detail" : "If Trade.fromCsv(line) throws an exception during the loop (e.g., NullPointerException or IllegalArgumentException), reader.close() on line 26 will never execute, leaving the BufferedReader unclosed. Use try-with-resources to guarantee cleanup on both success and failure paths."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 874,
+      "outputTokens" : 1228,
+      "wallMillis" : 33865,
+      "loadMillis" : 0,
+      "evalMillis" : 33450
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "foreach-async-cancel",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "foreach-async" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 798,
+      "outputTokens" : 970,
+      "wallMillis" : 25806,
+      "loadMillis" : 0,
+      "evalMillis" : 25463
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "mongo-query-injection",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "query-injection" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 850,
+      "outputTokens" : 907,
+      "wallMillis" : 24044,
+      "loadMillis" : 0,
+      "evalMillis" : 23646
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "mongo-save-overwrites",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "save-overwrites" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 701,
+      "outputTokens" : 769,
+      "wallMillis" : 19754,
+      "loadMillis" : 0,
+      "evalMillis" : 19488
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "optional-get-missing-fund",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "optional-get" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 687,
+      "outputTokens" : 535,
+      "wallMillis" : 14443,
+      "loadMillis" : 0,
+      "evalMillis" : 14219
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "pagination-off-by-one",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "off-by-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 923,
+      "outputTokens" : 688,
+      "wallMillis" : 18126,
+      "loadMillis" : 0,
+      "evalMillis" : 17665
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "price-cache-race",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "unsafe-map" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 833,
+      "outputTokens" : 555,
+      "wallMillis" : 14938,
+      "loadMillis" : 0,
+      "evalMillis" : 14554
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "pricing-key-in-code",
+    "run" : 1,
+    "parsed" : true,
+    "caught" : [ "hardcoded-key", "key-in-logs" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 956,
+      "outputTokens" : 564,
+      "wallMillis" : 14871,
+      "loadMillis" : 0,
+      "evalMillis" : 14375
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "allocation-n-plus-one",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "n-plus-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 806,
+      "outputTokens" : 855,
+      "wallMillis" : 21639,
+      "loadMillis" : 0,
+      "evalMillis" : 21600
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "boxed-long-compare",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "boxed-compare" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 754,
+      "outputTokens" : 8191,
+      "wallMillis" : 214945,
+      "loadMillis" : 0,
+      "evalMillis" : 214904
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "cancel-endpoint-no-auth",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "missing-auth" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 646,
+      "outputTokens" : 1042,
+      "wallMillis" : 28785,
+      "loadMillis" : 0,
+      "evalMillis" : 28747
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "clean-extract-validation",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "bug",
+      "severity" : "medium",
+      "file" : "src/main/java/com/acme/oms/order/OrderBookingService.java",
+      "line" : 23,
+      "lineChecked" : true,
+      "title" : "Possible NullPointerException if getQuantity() returns null",
+      "detail" : "Line 23 checks `order.getQuantity() <= 0` without first verifying order.getQuantity() is not null. If getQuantity() returns null (e.g., a field was never set), this will throw NPE instead of the intended IllegalArgumentException."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 762,
+      "outputTokens" : 854,
+      "wallMillis" : 22281,
+      "loadMillis" : 0,
+      "evalMillis" : 22231
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "clean-notional-format",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ {
+      "kind" : "bug",
+      "severity" : "medium",
+      "file" : "web/src/format/notional.ts",
+      "line" : 12,
+      "lineChecked" : true,
+      "title" : "No validation for invalid currency codes at runtime",
+      "detail" : "If formatNotional is called with a currency not in the CurrencyCode type (e.g., 'GBP' if it wasn't defined), formatters.get() returns undefined and line 12 calls .format() on undefined, causing a runtime error. Consider adding validation to ensure only valid codes are used."
+    }, {
+      "kind" : "bug",
+      "severity" : "low",
+      "file" : "web/src/format/notional.ts",
+      "line" : 6,
+      "lineChecked" : true,
+      "title" : "No NaN validation for input value",
+      "detail" : "If a NaN is passed to formatNotional, Intl.NumberFormat may produce unexpected results or throw. Consider validating that the number parameter is finite using Number.isFinite(value) before formatting."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 1003,
+      "outputTokens" : 985,
+      "wallMillis" : 26096,
+      "loadMillis" : 0,
+      "evalMillis" : 26058
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "csv-reader-leak",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ "reader-leak" ],
+    "falseAlarms" : [ {
+      "kind" : "bug",
+      "severity" : "medium",
+      "file" : "src/main/java/com/acme/oms/imports/TradeCsvImporter.java",
+      "line" : 26,
+      "lineChecked" : true,
+      "title" : "Resource leak on exception in parsing loop",
+      "detail" : "If Trade.fromCsv(line) throws an exception at line 24 or 25, reader.close() at line 26 will not execute because it's after the point where the exception is thrown. Use try-with-resources (try (BufferedReader reader = Files.newBufferedReader(path)) {}) to ensure the stream is always closed."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 874,
+      "outputTokens" : 640,
+      "wallMillis" : 17023,
+      "loadMillis" : 0,
+      "evalMillis" : 16987
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "foreach-async-cancel",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "foreach-async" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 798,
+      "outputTokens" : 839,
+      "wallMillis" : 22032,
+      "loadMillis" : 0,
+      "evalMillis" : 21990
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "mongo-query-injection",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "query-injection" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 850,
+      "outputTokens" : 629,
+      "wallMillis" : 16749,
+      "loadMillis" : 0,
+      "evalMillis" : 16713
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "mongo-save-overwrites",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "save-overwrites" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 701,
+      "outputTokens" : 1039,
+      "wallMillis" : 27246,
+      "loadMillis" : 0,
+      "evalMillis" : 27209
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "optional-get-missing-fund",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "optional-get" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 687,
+      "outputTokens" : 4405,
+      "wallMillis" : 120129,
+      "loadMillis" : 0,
+      "evalMillis" : 120089
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "pagination-off-by-one",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "off-by-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 923,
+      "outputTokens" : 815,
+      "wallMillis" : 21160,
+      "loadMillis" : 0,
+      "evalMillis" : 21117
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "price-cache-race",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "unsafe-map" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 833,
+      "outputTokens" : 749,
+      "wallMillis" : 17897,
+      "loadMillis" : 0,
+      "evalMillis" : 17859
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "pricing-key-in-code",
+    "run" : 2,
+    "parsed" : true,
+    "caught" : [ "hardcoded-key", "key-in-logs" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 956,
+      "outputTokens" : 3021,
+      "wallMillis" : 75693,
+      "loadMillis" : 0,
+      "evalMillis" : 75654
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "allocation-n-plus-one",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "n-plus-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 806,
+      "outputTokens" : 892,
+      "wallMillis" : 23940,
+      "loadMillis" : 0,
+      "evalMillis" : 23935
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "boxed-long-compare",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "boxed-compare" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 754,
+      "outputTokens" : 1176,
+      "wallMillis" : 30786,
+      "loadMillis" : 0,
+      "evalMillis" : 30782
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "cancel-endpoint-no-auth",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "missing-auth" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 646,
+      "outputTokens" : 11703,
+      "wallMillis" : 311142,
+      "loadMillis" : 0,
+      "evalMillis" : 311137
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "clean-extract-validation",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 762,
+      "outputTokens" : 932,
+      "wallMillis" : 24971,
+      "loadMillis" : 0,
+      "evalMillis" : 24966
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "clean-notional-format",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 1003,
+      "outputTokens" : 5346,
+      "wallMillis" : 146542,
+      "loadMillis" : 0,
+      "evalMillis" : 146532
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "csv-reader-leak",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ ],
+    "missed" : [ "reader-leak" ],
+    "falseAlarms" : [ {
+      "kind" : "bug",
+      "severity" : "high",
+      "file" : "src/main/java/com/acme/oms/imports/TradeCsvImporter.java",
+      "line" : 26,
+      "lineChecked" : true,
+      "title" : "BufferedReader not closed on exception",
+      "detail" : "The reader is only closed in line 26 (after the return statement). If Trade.fromCsv() throws an exception during the loop at lines 23-25, the buffer reader will never be closed, causing a resource leak. Wrap the reading logic in try-finally or use try-with-resources to guarantee closure."
+    } ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 874,
+      "outputTokens" : 774,
+      "wallMillis" : 20453,
+      "loadMillis" : 0,
+      "evalMillis" : 20448
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "foreach-async-cancel",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "foreach-async" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 2,
+    "stats" : {
+      "promptTokens" : 798,
+      "outputTokens" : 1096,
+      "wallMillis" : 29551,
+      "loadMillis" : 0,
+      "evalMillis" : 29547
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "mongo-query-injection",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "query-injection" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 1,
+    "stats" : {
+      "promptTokens" : 850,
+      "outputTokens" : 778,
+      "wallMillis" : 20540,
+      "loadMillis" : 0,
+      "evalMillis" : 20533
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "mongo-save-overwrites",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "save-overwrites" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 701,
+      "outputTokens" : 737,
+      "wallMillis" : 19585,
+      "loadMillis" : 0,
+      "evalMillis" : 19581
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "optional-get-missing-fund",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "optional-get" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 687,
+      "outputTokens" : 3424,
+      "wallMillis" : 93216,
+      "loadMillis" : 0,
+      "evalMillis" : 93208
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "pagination-off-by-one",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "off-by-one" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 923,
+      "outputTokens" : 660,
+      "wallMillis" : 17341,
+      "loadMillis" : 0,
+      "evalMillis" : 17336
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "price-cache-race",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "unsafe-map" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 833,
+      "outputTokens" : 5733,
+      "wallMillis" : 157961,
+      "loadMillis" : 0,
+      "evalMillis" : 157956
+    }
+  }, {
+    "model" : "qwen3.5:9b",
+    "case" : "pricing-key-in-code",
+    "run" : 3,
+    "parsed" : true,
+    "caught" : [ "hardcoded-key", "key-in-logs" ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : 0,
+    "stats" : {
+      "promptTokens" : 956,
+      "outputTokens" : 668,
+      "wallMillis" : 17604,
+      "loadMillis" : 0,
+      "evalMillis" : 17599
+    }
+  } ]
+}

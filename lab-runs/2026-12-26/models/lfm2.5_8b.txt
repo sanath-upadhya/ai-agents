@@ -1,0 +1,28 @@
+  Model
+    architecture        lfm2moe            
+    parameters          8.5B               
+    context length      128000             
+    embedding length    2048               
+    quantization        Q4_K_M             
+    requires            0.30.0             
+    renderer            lfm2               
+    parser              lfm2-thinking      
+    template source     renderer_parser    
+
+  Capabilities
+    completion     
+    tools          
+    thinking       
+        levels     false    
+        default    false    
+
+  Parameters
+    repeat_penalty    1.05    
+    temperature       0.2     
+    top_k             80      
+
+  License
+    LFM Open License v1.0                                           
+    TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION    
+    ...                                                             
+

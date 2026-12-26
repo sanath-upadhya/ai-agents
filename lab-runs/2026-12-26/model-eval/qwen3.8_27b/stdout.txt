@@ -1,0 +1,2 @@
+
+Report: ~/Desktop/Claude Code Projects/ai-agents/lab-runs/2026-12-26/model-eval/qwen3.8_27b/report.md

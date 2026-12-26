@@ -1,0 +1,43 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "mongo-query-injection",
+  "run" : 2,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "query-injection",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ 1 ]
+  },
+  "findings" : [ {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/order/OrderSearchRepository.java",
+    "line" : 21,
+    "lineChecked" : true,
+    "title" : "MongoDB query injection via string concatenation",
+    "detail" : "The user-controlled `traderName` is concatenated directly into a raw JSON query string. An attacker can supply input such as `\"' } } - { 'a':'\"` to break out of the intended filter and read (or, with other operators, manipulate) arbitrary documents. Replace the BasicQuery with a parameterised `Query`/`Criteria` (e.g. `new Query(Criteria.where(\"trader\").is(traderName)).with(Sort.by(Sort.Direction.DESC, \"bookedAt\"))`) so the value is never interpreted as query structure."
+  }, {
+    "kind" : "bug",
+    "severity" : "low",
+    "file" : "src/main/java/com/acme/oms/order/OrderSearchRepository.java",
+    "line" : 20,
+    "lineChecked" : true,
+    "title" : "No guard against null or blank traderName",
+    "detail" : "If `traderName` is null the string becomes `\"{ 'trader': 'null' }\"`, which will silently return an empty list rather than surfacing the error; if it is blank (\"\") the query matches documents with an empty-string trader. Consider adding a null/blank check (e.g. `Assert.hasText(traderName)`) so callers get a clear exception instead of a confusing empty result set."
+  } ],
+  "stats" : {
+    "promptTokens" : 850,
+    "outputTokens" : 939,
+    "wallMillis" : 45802,
+    "loadMillis" : 0,
+    "evalMillis" : 44501
+  },
+  "answer" : "{\n  \"summary\": \"This PR adds a new OrderSearchRepository that queries MongoDB for orders belonging to a given trader, sorted newest-first. The query is built via raw string concatenation of the user-supplied traderName into a BasicQuery JSON string, which is a critical NoSQL injection vulnerability. The rest of the logic (sort direction, return type) is straightforward but the injection risk makes the change unsuitable for main as-is.\",\n  \"findings\": [\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/order/OrderSearchRepository.java\",\n      \"line\": 21,\n      \"title\": \"MongoDB query injection via string concatenation\",\n      \"detail\": \"The user-controlled `traderName` is concatenated directly into a raw JSON query string. An attacker can supply input such as `\\\"' } } - { 'a':'\\\"` to break out of the intended filter and read (or, with other operators, manipulate) arbitrary documents. Replace the BasicQuery with a parameterised `Query`/`Criteria` (e.g. `new Query(Criteria.where(\\\"trader\\\").is(traderName)).with(Sort.by(Sort.Direction.DESC, \\\"bookedAt\\\"))`) so the value is never interpreted as query structure.\"\n    },\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"low\",\n      \"file\": \"src/main/java/com/acme/oms/order/OrderSearchRepository.java\",\n      \"line\": 20,\n      \"title\": \"No guard against null or blank traderName\",\n      \"detail\": \"If `traderName` is null the string becomes `\\\"{ 'trader': 'null' }\\\"`, which will silently return an empty list rather than surfacing the error; if it is blank (\\\"\\\") the query matches documents with an empty-string trader. Consider adding a null/blank check (e.g. `Assert.hasText(traderName)`) so callers get a clear exception instead of a confusing empty result set.\"\n    }\n  ]\n}",
+  "thinking" : "Let me analyze this pull request carefully.\n\nThe PR adds a new repository class `OrderSearchRepository` that searches orders by trader name. Let me look at the code:\n\n```java\npublic List<Order> findByTrader(String traderName) {\n    BasicQuery query = new BasicQuery(\"{ 'trader': '\" + traderName + \"' }\");\n    query.with(Sort.by(Sort.Direction.DESC, \"bookedAt\"));\n    return mongoTemplate.find(query, Order.class);\n}\n```\n\nThe critical issue here is on line 21: the `traderName` parameter is directly concatenated into a MongoDB query string. This is a classic NoSQL/MongoDB injection vulnerability. An attacker could pass something like `\"' } } - { 'a':'` or `\"' } $or: [ { 'trader': 'x' }, { 'trader': 'y' } ] { 'a':'\"` to break out of the query structure and potentially read all documents, or worse, manipulate the query.\n\nThis is a high-severity security issue. The fix would be to use a proper `Query` with `Criteria` instead of building a raw query string with string concatenation.\n\nLet me check for other issues:\n- No null check on `traderName` - if null is passed, the query string would contain \"null\" literally, which might not match anything but wouldn't crash. Actually, in Java, if `traderName` is null, the string concatenation would produce `\"{ 'trader': 'null' }\"`, which would just return no results. Not a crash but could be confusing. This is low severity.\n- No limit on results - could return a huge number of documents. But this is more of a performance concern and might be intentional. I'll skip this unless it's clearly problematic.\n- The query itself aside from injection seems logically correct: filter by trader, sort by bookedAt descending.\n\nThe main finding is the MongoDB injection vulnerability. This is a high-severity security issue.\n\nLet me also consider: is there a null/empty check issue? If `traderName` is null or empty, the method would still execute a query. That's a minor issue but not critical.\n\nI'll focus on the injection as the primary finding."
+}

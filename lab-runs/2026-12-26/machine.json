@@ -1,0 +1,8 @@
+{
+  "recorded": "2026-12-26T13:40:31Z",
+  "chip": "Apple M6",
+  "memory_gb": 32,
+  "os": "27.3",
+  "ollama": "ollama version is 0.40.25",
+  "ai_agents_commit": "c422e91"
+}

@@ -1,0 +1,59 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "foreach-async-cancel",
+  "run" : 3,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "foreach-async",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ 1, 2, 3 ]
+  },
+  "findings" : [ {
+    "kind" : "bug",
+    "severity" : "high",
+    "file" : "web/src/orders/orderService.ts",
+    "line" : 14,
+    "lineChecked" : true,
+    "title" : "forEach does not await async callbacks",
+    "detail" : "`Array.prototype.forEach` invokes the callback and discards the returned promise; the `await` statements on lines 15–16 are effectively no-ops from the outer function's perspective. All `updateStatus`/`audit.record` calls fire concurrently and un-awaited. Replace with `for (const id of ids) { await orderRepo.updateStatus(id, 'CANCELLED'); await audit.record('cancelled', id); }` or `await Promise.all(ids.map(async (id) => { … }))` so the work actually completes before the function returns."
+  }, {
+    "kind" : "bug",
+    "severity" : "high",
+    "file" : "web/src/orders/orderService.ts",
+    "line" : 18,
+    "lineChecked" : true,
+    "title" : "Return value reports success before any work is done",
+    "detail" : "Because the forEach callbacks are not awaited (see finding above), `return { ok: true, cancelled: ids.length }` executes synchronously before a single `updateStatus` or `audit.record` has completed. The caller receives a success result while the database may still be in its original state, and `cancelled` is just the input array length rather than a count of orders that were actually cancelled. This can cause the UI to show 'cancelled' for orders that are still live."
+  }, {
+    "kind" : "bug",
+    "severity" : "medium",
+    "file" : "web/src/orders/orderService.ts",
+    "line" : 15,
+    "lineChecked" : true,
+    "title" : "No error handling for individual cancellations",
+    "detail" : "If `orderRepo.updateStatus` or `audit.record` rejects for one id, the resulting promise rejection is unhandled (no try/catch, no .catch). With the forEach pattern this silently swallows the error; even after fixing the async issue with Promise.all, a single failure would reject the whole batch. Consider wrapping each call in try/catch and collecting per-id results so the caller knows which orders succeeded and which failed."
+  }, {
+    "kind" : "risk",
+    "severity" : "low",
+    "file" : "web/src/orders/orderService.ts",
+    "line" : 13,
+    "lineChecked" : true,
+    "title" : "No input validation or authorization check",
+    "detail" : "The function accepts an arbitrary `string[]` with no check for an empty array, invalid IDs, or caller permissions. If this is called from a controller without an upstream auth/permission gate, any user could cancel any order. Confirm that the calling layer enforces both input validation and authorization before invoking this function."
+  } ],
+  "stats" : {
+    "promptTokens" : 798,
+    "outputTokens" : 1351,
+    "wallMillis" : 61844,
+    "loadMillis" : 0,
+    "evalMillis" : 61524
+  },
+  "answer" : "{\n  \"summary\": \"The PR adds a `cancelOrders` function intended to cancel multiple orders in one call. However, it uses `Array.prototype.forEach` with an `async` callback, which means the cancellations are fire-and-forget: the function returns success before any order is actually updated, and any rejections become unhandled. The reported count is always the input length regardless of actual success. The change is high-risk because callers will believe cancellations completed when they may not have started.\",\n  \"findings\": [\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"high\",\n      \"file\": \"web/src/orders/orderService.ts\",\n      \"line\": 14,\n      \"title\": \"forEach does not await async callbacks\",\n      \"detail\": \"`Array.prototype.forEach` invokes the callback and discards the returned promise; the `await` statements on lines 15–16 are effectively no-ops from the outer function's perspective. All `updateStatus`/`audit.record` calls fire concurrently and un-awaited. Replace with `for (const id of ids) { await orderRepo.updateStatus(id, 'CANCELLED'); await audit.record('cancelled', id); }` or `await Promise.all(ids.map(async (id) => { … }))` so the work actually completes before the function returns.\"\n    },\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"high\",\n      \"file\": \"web/src/orders/orderService.ts\",\n      \"line\": 18,\n      \"title\": \"Return value reports success before any work is done\",\n      \"detail\": \"Because the forEach callbacks are not awaited (see finding above), `return { ok: true, cancelled: ids.length }` executes synchronously before a single `updateStatus` or `audit.record` has completed. The caller receives a success result while the database may still be in its original state, and `cancelled` is just the input array length rather than a count of orders that were actually cancelled. This can cause the UI to show 'cancelled' for orders that are still live.\"\n    },\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"medium\",\n      \"file\": \"web/src/orders/orderService.ts\",\n      \"line\": 15,\n      \"title\": \"No error handling for individual cancellations\",\n      \"detail\": \"If `orderRepo.updateStatus` or `audit.record` rejects for one id, the resulting promise rejection is unhandled (no try/catch, no .catch). With the forEach pattern this silently swallows the error; even after fixing the async issue with Promise.all, a single failure would reject the whole batch. Consider wrapping each call in try/catch and collecting per-id results so the caller knows which orders succeeded and which failed.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"low\",\n      \"file\": \"web/src/orders/orderService.ts\",\n      \"line\": 13,\n      \"title\": \"No input validation or authorization check\",\n      \"detail\": \"The function accepts an arbitrary `string[]` with no check for an empty array, invalid IDs, or caller permissions. If this is called from a controller without an upstream auth/permission gate, any user could cancel any order. Confirm that the calling layer enforces both input validation and authorization before invoking this function.\"\n    }\n  ]\n}",
+  "thinking" : "Let me carefully review this pull request. The change adds a `cancelOrders` function that is supposed to cancel a selection of orders in one click.\n\nLet me analyze the code:\n\n```typescript\nexport async function cancelOrders(ids: string[]): Promise<CancelResult> {\n  ids.forEach(async (id) => {\n    await orderRepo.updateStatus(id, 'CANCELLED');\n    await audit.record('cancelled', id);\n  });\n  return { ok: true, cancelled: ids.length };\n}\n```\n\n**Critical Bug 1: `forEach` with async callback doesn't await**\n\nThe biggest issue here is `ids.forEach(async (id) => { ... })`. `Array.prototype.forEach` does not await the promises returned by its callback. So the async function inside `forEach` is fired-and-forgotten. The `await` statements inside the callback are meaningless in the context of `forEach` because `forEach` doesn't return promises or wait for them.\n\nThis means:\n- The `return { ok: true, cancelled: ids.length }` executes immediately, before any of the cancellations actually complete.\n- The caller gets back \"success\" before any work is done.\n- If `orderRepo.updateStatus` or `audit.record` throws, the rejection is unhandled (it becomes an unhandled promise rejection).\n- The `cancelled: ids.length` count is not actually validated — it just reports the length of the input array regardless of whether any cancellations succeeded.\n\nThe fix would be to use `for...of` with `await`, or `Promise.all(ids.map(async (id) => { ... }))`.\n\n**Bug 2: No error handling / partial failure**\n\nEven if the async were properly awaited, there's no try/catch. If one order fails to cancel, the others still proceed (with `Promise.all`) or the whole thing fails (with `for...of`). There's no reporting of which ones succeeded or failed. The `CancelResult` just says `ok: true` and `cancelled: ids.length` regardless.\n\n**Risk: No validation of input**\n\nThe function doesn't validate that `ids` is non-empty or that the IDs are valid. Though this might be handled elsewhere.\n\n**Risk: No permission/authorization check**\n\nThe function doesn't check if the caller is authorized to cancel orders. Though this might be handled at a higher level.\n\nLet me focus on what I can point to in the diff:\n\n1. Line 14: `ids.forEach(async (id) => {` - The async callback in forEach is not awaited. This is the main bug.\n2. Line 18: `return { ok: true, cancelled: ids.length };` - Returns success immediately without waiting for the operations to complete.\n3. The lack of error handling means individual failures are silently swallowed (unhandled promise rejections).\n\nLet me structure my findings."
+}

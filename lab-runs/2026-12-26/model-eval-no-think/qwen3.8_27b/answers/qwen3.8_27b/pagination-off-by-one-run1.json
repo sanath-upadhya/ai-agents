@@ -1,0 +1,35 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "pagination-off-by-one",
+  "run" : 1,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "off-by-one",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ ]
+  },
+  "findings" : [ {
+    "kind" : "bug",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/order/OrderPageRepository.java",
+    "line" : 28,
+    "lineChecked" : true,
+    "title" : "Off-by-one error in pagination skip calculation",
+    "detail" : "The skip offset is computed as `pageNumber * pageSize`, but since `pageNumber` is 1-indexed (starts at 1), the correct formula should be `(pageNumber - 1) * pageSize`. As written, page 1 skips `pageSize` documents instead of 0, causing the first page to miss the newest orders and every subsequent page to be shifted by one page size."
+  } ],
+  "stats" : {
+    "promptTokens" : 925,
+    "outputTokens" : 240,
+    "wallMillis" : 11102,
+    "loadMillis" : 0,
+    "evalMillis" : 10700
+  },
+  "answer" : "{\n  \"summary\": \"The PR introduces server-side pagination for the blotter by querying MongoDB with skip/limit based on a UI-supplied page number. The pagination calculation contains an off-by-one error that causes it to skip one full page worth of documents, resulting in incorrect page offsets. This is a logic bug affecting data retrieval correctness but does not pose a security risk.\",\n  \"findings\": [\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/order/OrderPageRepository.java\",\n      \"line\": 28,\n      \"title\": \"Off-by-one error in pagination skip calculation\",\n      \"detail\": \"The skip offset is computed as `pageNumber * pageSize`, but since `pageNumber` is 1-indexed (starts at 1), the correct formula should be `(pageNumber - 1) * pageSize`. As written, page 1 skips `pageSize` documents instead of 0, causing the first page to miss the newest orders and every subsequent page to be shifted by one page size.\"\n    }\n  ]\n}",
+  "thinking" : ""
+}

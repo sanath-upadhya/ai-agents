@@ -1,0 +1,56 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "pricing-key-in-code",
+  "run" : 2,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "hardcoded-key",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    }, {
+      "issueId" : "key-in-logs",
+      "findingIndex" : 1,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ ],
+    "duplicates" : [ 2 ]
+  },
+  "findings" : [ {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 15,
+    "lineChecked" : true,
+    "title" : "Hardcoded API key in source code",
+    "detail" : "The pricing vendor API key is embedded as a `private static final String` literal. This commits the secret to version control where any repository reader (including CI logs, forks, etc.) can see it. Move it to an externalised configuration source (e.g. `@Value(\"${pricing.api-key}\")` backed by a secrets manager or environment variable) and rotate the current key since it is now in git history."
+  }, {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 30,
+    "lineChecked" : true,
+    "title" : "API key logged in plaintext",
+    "detail" : "`logRequest` writes the full API key to the application log at INFO level (`log.info(\"Calling pricing API {} with key {}\", uri, apiKey)`). This leaks the secret into log aggregators, file systems, and monitoring dashboards. Remove the key from the log message (or mask it, e.g. show only the first four characters) before shipping."
+  }, {
+    "kind" : "bug",
+    "severity" : "low",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 18,
+    "lineChecked" : true,
+    "title" : "No default for @Value(\"${pricing.base-url}\")",
+    "detail" : "If the `pricing.base-url` property is absent, the application context will fail to start with an unresolved-placeholder error. If the property is expected to be always present this is fine as a fail-fast guard, but consider adding a sensible default (`${pricing.base-url:https://default.example.com}`) or a `@ConditionalOnProperty` so local/dev environments don't require an extra config entry."
+  } ],
+  "stats" : {
+    "promptTokens" : 956,
+    "outputTokens" : 1074,
+    "wallMillis" : 54420,
+    "loadMillis" : 1,
+    "evalMillis" : 52749
+  },
+  "answer" : "{\n  \"summary\": \"This PR adds a Spring @Configuration class that creates a RestClient bean for an external pricing API, setting a base URL from configuration and attaching an API key as a default header. The most significant risks are a hardcoded secret in source code and the same key being written to application logs in plaintext. The wiring itself (RestClient builder, interceptor) is straightforward and correct.\",\n  \"findings\": [\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 15,\n      \"title\": \"Hardcoded API key in source code\",\n      \"detail\": \"The pricing vendor API key is embedded as a `private static final String` literal. This commits the secret to version control where any repository reader (including CI logs, forks, etc.) can see it. Move it to an externalised configuration source (e.g. `@Value(\\\"${pricing.api-key}\\\")` backed by a secrets manager or environment variable) and rotate the current key since it is now in git history.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 30,\n      \"title\": \"API key logged in plaintext\",\n      \"detail\": \"`logRequest` writes the full API key to the application log at INFO level (`log.info(\\\"Calling pricing API {} with key {}\\\", uri, apiKey)`). This leaks the secret into log aggregators, file systems, and monitoring dashboards. Remove the key from the log message (or mask it, e.g. show only the first four characters) before shipping.\"\n    },\n    {\n      \"kind\": \"bug\",\n      \"severity\": \"low\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 18,\n      \"title\": \"No default for @Value(\\\"${pricing.base-url}\\\")\",\n      \"detail\": \"If the `pricing.base-url` property is absent, the application context will fail to start with an unresolved-placeholder error. If the property is expected to be always present this is fine as a fail-fast guard, but consider adding a sensible default (`${pricing.base-url:https://default.example.com}`) or a `@ConditionalOnProperty` so local/dev environments don't require an extra config entry.\"\n    }\n  ]\n}",
+  "thinking" : "Let me review this PR carefully. It adds a `PricingClientConfig` class that creates a `RestClient` bean for a pricing vendor API.\n\nLet me look for bugs and risks:\n\n1. **Hardcoded API key (line 15)**: The API key `\"prc_9f3a1c7e2b8d4f60a5e1\"` is hardcoded as a static final constant. This is a security issue - the key should come from configuration (like `@Value`) or a secrets manager, not be embedded in source code. This is a high-severity risk.\n\n2. **Logging the API key (line 30)**: The `logRequest` method logs the API key in plaintext: `log.info(\"Calling pricing API {} with key {}\", uri, apiKey)`. This will leak the secret into log files, which is a security risk. This is high severity because it compounds the hardcoded key issue - now the key is both in source control AND in logs.\n\n3. **`@Value` without default (line 18)**: The `@Value(\"${pricing.base-url}\")` has no default value. If the property is not set, the application will fail to start. This could be intentional (fail-fast), but it's worth noting. Actually, this is a common pattern in Spring, so I'll consider it low severity or skip it.\n\n4. **Logger declared but `logRequest` is static**: The logger is an instance field (static final actually - it is `private static final Logger log`), and `logRequest` is static, so that's fine. No bug there.\n\n5. **The `requestInterceptor` logs the key but the key is hardcoded**: Since the key is hardcoded, logging it is somewhat predictable, but still a bad practice.\n\nLet me focus on the clear issues:\n- Hardcoded secret (line 15) - high risk\n- Logging the API key in plaintext (line 30) - high risk (or at least medium, since it's a logging concern)\n- The `@Value` without default is minor and likely intentional.\n\nLet me also check: is there any issue with the `RestClient` builder pattern? No, it looks correct for Spring's RestClient.\n\nThe `requestInterceptor` lambda captures `log` which is static, so that's fine.\n\nI'll report the hardcoded key and the logging of the key as the main findings."
+}

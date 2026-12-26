@@ -1,0 +1,56 @@
+{
+  "model" : "qwen3.8:27b",
+  "case" : "pricing-key-in-code",
+  "run" : 3,
+  "parsed" : true,
+  "score" : {
+    "matches" : [ {
+      "issueId" : "hardcoded-key",
+      "findingIndex" : 0,
+      "distance" : 0,
+      "named" : true
+    }, {
+      "issueId" : "key-in-logs",
+      "findingIndex" : 1,
+      "distance" : 0,
+      "named" : true
+    } ],
+    "missed" : [ ],
+    "falseAlarms" : [ 2 ],
+    "duplicates" : [ ]
+  },
+  "findings" : [ {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 15,
+    "lineChecked" : true,
+    "title" : "API key hardcoded in source code",
+    "detail" : "The pricing vendor API key is a compile-time constant in the Java source. Once committed to the repository it is visible to anyone with repo access and is essentially compromised. It should be injected via an external source (e.g. `@Value(\"${pricing.api-key}\")`, an environment variable, or a secrets manager) and rotated immediately if this version has been pushed to any remote."
+  }, {
+    "kind" : "risk",
+    "severity" : "high",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 30,
+    "lineChecked" : true,
+    "title" : "API key logged at INFO on every request",
+    "detail" : "The request interceptor passes the `X-Api-Key` header value into `log.info(...)`, so the full secret is written to application logs on every pricing API call. In most production setups these logs are shipped to a central aggregator (ELK, Datadog, etc.) where many people can read them. Remove the key from the log statement (or log only a masked/last-four representation) before merging."
+  }, {
+    "kind" : "risk",
+    "severity" : "medium",
+    "file" : "src/main/java/com/acme/oms/pricing/PricingClientConfig.java",
+    "line" : 19,
+    "lineChecked" : true,
+    "title" : "No connect or read timeout configured",
+    "detail" : "The RestClient is built with only `baseUrl`, a default header, and an interceptor. Without explicit `connectTimeout` / `readTimeout` settings the client will rely on the JVM default (infinite read timeout for the default `JdkClientHttpRequestFactory`). A slow or unresponsive pricing endpoint can therefore block a request thread indefinitely. Add `.requestFactory(new JdkClientHttpRequestFactory(...))` with sensible timeouts, or configure them via Spring properties."
+  } ],
+  "stats" : {
+    "promptTokens" : 956,
+    "outputTokens" : 995,
+    "wallMillis" : 52033,
+    "loadMillis" : 0,
+    "evalMillis" : 51635
+  },
+  "answer" : "{\n  \"summary\": \"This PR adds a Spring @Configuration class that creates a RestClient bean for a new pricing vendor API. The change is small but contains two high-severity security problems: the API key is hardcoded as a string constant in source code, and the request interceptor logs that key at INFO level on every call. Both will expose the secret in version control and in any log aggregation pipeline.\",\n  \"findings\": [\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 15,\n      \"title\": \"API key hardcoded in source code\",\n      \"detail\": \"The pricing vendor API key is a compile-time constant in the Java source. Once committed to the repository it is visible to anyone with repo access and is essentially compromised. It should be injected via an external source (e.g. `@Value(\\\"${pricing.api-key}\\\")`, an environment variable, or a secrets manager) and rotated immediately if this version has been pushed to any remote.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"high\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 30,\n      \"title\": \"API key logged at INFO on every request\",\n      \"detail\": \"The request interceptor passes the `X-Api-Key` header value into `log.info(...)`, so the full secret is written to application logs on every pricing API call. In most production setups these logs are shipped to a central aggregator (ELK, Datadog, etc.) where many people can read them. Remove the key from the log statement (or log only a masked/last-four representation) before merging.\"\n    },\n    {\n      \"kind\": \"risk\",\n      \"severity\": \"medium\",\n      \"file\": \"src/main/java/com/acme/oms/pricing/PricingClientConfig.java\",\n      \"line\": 19,\n      \"title\": \"No connect or read timeout configured\",\n      \"detail\": \"The RestClient is built with only `baseUrl`, a default header, and an interceptor. Without explicit `connectTimeout` / `readTimeout` settings the client will rely on the JVM default (infinite read timeout for the default `JdkClientHttpRequestFactory`). A slow or unresponsive pricing endpoint can therefore block a request thread indefinitely. Add `.requestFactory(new JdkClientHttpRequestFactory(...))` with sensible timeouts, or configure them via Spring properties.\"\n    }\n  ]\n}",
+  "thinking" : "Let me review this PR carefully. It adds a new `PricingClientConfig.java` file that configures a `RestClient` bean for a pricing API vendor.\n\nLet me analyze the issues:\n\n1. **Hardcoded API key (Security - High)**: Line 15 has a hardcoded API key `\"prc_9f3a1c7e2b8d4f60a5e1\"`. This is a serious security issue. API keys should never be hardcoded in source code. They should come from environment variables, a secrets manager, or at minimum from application configuration (like the `@Value` annotation used for `pricing.base-url`).\n\n2. **Logging the API key (Security - High)**: Lines 23 and 30 - The `requestInterceptor` logs the API key to the application logs via `log.info(\"Calling pricing API {} with key {}\", uri, apiKey)`. This means the secret API key will appear in log files, log aggregators, etc. This is a significant security risk.\n\n3. **The interceptor is somewhat pointless/risky**: The interceptor reads the API key from the request headers (line 23) and logs it. This is both a security issue (exposing the key in logs) and a performance consideration (though logging itself isn't a major perf issue). The main issue is the security exposure.\n\n4. **No timeout configuration**: The RestClient has no timeout configuration. This could lead to hung connections. However, this might be handled elsewhere or by default Spring settings, so I'll mark this as low severity or skip it.\n\n5. **The `@Value(\"${pricing.base-url}\")`** - if this property is missing, the application will fail to start. That's actually fine behavior (fail fast), so not really a bug.\n\nLet me focus on the clear issues:\n- Hardcoded API key: high severity, security\n- Logging the API key: high severity, security\n- No timeout: low severity, might be handled elsewhere\n\nLet me structure my findings."
+}
