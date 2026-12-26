@@ -1,0 +1,13 @@
+{
+  "run": "research-openai",
+  "agent": "company-research-swarm",
+  "model": "nemotron-cascade3",
+  "arguments": "cd company-research-swarm && mvn -q compile exec:java -Dexec.args=\"'OpenAI' --model nemotron-cascade3\"",
+  "started": "2026-12-26T18:31:10Z",
+  "ended": "2026-12-26T18:44:01Z",
+  "seconds": 770.9,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

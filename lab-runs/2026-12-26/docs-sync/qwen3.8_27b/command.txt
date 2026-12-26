@@ -1,0 +1,1 @@
+cd docs-sync && mvn -q compile exec:java -Dexec.args="--sample --model qwen3.8:27b --out 'lab-runs/2026-12-26/docs-sync/qwen3.8_27b'"

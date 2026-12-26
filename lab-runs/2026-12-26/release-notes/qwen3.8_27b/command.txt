@@ -1,0 +1,1 @@
+cd release-notes && mvn -q compile exec:java -Dexec.args="sanath-upadhya/churn-of-ages --since v0.4.0 --model qwen3.8:27b --out 'lab-runs/2026-12-26/release-notes/qwen3.8_27b'"

@@ -1,0 +1,7 @@
+2026-12-26T15:25:56.995 Writing notes for main since v0.4.0.
+2026-12-26T15:25:58.707 Found 1 merged PR.
+2026-12-26T15:25:58.710 Asking qwen3.5:9b to write up all 1 PRs...
+2026-12-26T15:29:26.034 Asking qwen3.5:9b for the summary...
+2026-12-26T15:30:59.416 ---
+2026-12-26T15:30:59.416 Lines written by qwen3.5:9b on your Mac. A small model can get things wrong; read them before you publish.
+2026-12-26T15:30:59.418 Saved the notes to ~/Desktop/Claude Code Projects/ai-agents/lab-runs/2026-12-26/release-notes/qwen3.5_9b/sanath-upadhya_churn-of-ages_v0.4.0_to_main.md

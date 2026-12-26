@@ -1,0 +1,13 @@
+diff --git a/README.md b/README.md
+index ba67bef..749ffcf 100644
+--- a/README.md
++++ b/README.md
+@@ -5,7 +5,7 @@ Sends each customer their latest invoice by email, retrying when the mail server
+ ## Usage
+ 
+ ```bash
+-java -jar invoice-sender.jar --customer C-1042 --max-retries 3
++java -jar invoice-sender.jar --customer C-1042
+ ```
+ 
+ ## Options

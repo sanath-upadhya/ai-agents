@@ -1,0 +1,1 @@
+cd incident-triage && mvn -q compile exec:java -Dexec.args="--alert 'holdem 5xx rate above 5%' --model qwen3.8:27b --out 'lab-runs/2026-12-26/incident-triage/qwen3.8_27b' samples/holdem-db-disk-full.log"

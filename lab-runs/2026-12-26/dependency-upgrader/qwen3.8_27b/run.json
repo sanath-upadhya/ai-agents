@@ -1,0 +1,13 @@
+{
+  "run": "dependency-upgrader",
+  "agent": "dependency-upgrader",
+  "model": "qwen3.8:27b",
+  "arguments": "cd dependency-upgrader && mvn -q compile exec:java -Dexec.args=\"--project sample-project --library com.google.guava:guava --to 33.8.0-jre --model qwen3.8:27b --out 'lab-runs/2026-12-26/dependency-upgrader/qwen3.8_27b'\"",
+  "started": "2026-12-26T17:52:50Z",
+  "ended": "2026-12-26T17:54:51Z",
+  "seconds": 120.6,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

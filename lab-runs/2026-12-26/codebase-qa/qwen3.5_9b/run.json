@@ -1,0 +1,13 @@
+{
+  "run": "codebase-qa",
+  "agent": "codebase-qa",
+  "model": "qwen3.5:9b",
+  "arguments": "cd codebase-qa && mvn -q compile exec:java -Dexec.args=\"ask '~/code/churn-of-ages' 'Where is the asura wave timer handled?' --model qwen3.5:9b\"",
+  "started": "2026-12-26T20:25:53Z",
+  "ended": "2026-12-26T20:25:54Z",
+  "seconds": 1.1,
+  "exit_code": 1,
+  "result": "failed",
+  "note": "exit code 1; see progress.log",
+  "ai_agents_commit": "c422e91"
+}

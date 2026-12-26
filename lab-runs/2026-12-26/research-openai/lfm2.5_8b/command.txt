@@ -1,0 +1,1 @@
+cd company-research-swarm && mvn -q compile exec:java -Dexec.args="'OpenAI' --model lfm2.5:8b"

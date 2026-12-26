@@ -1,0 +1,12 @@
+2026-12-26T12:45:55.668 Triaging 246 log lines with qwen3.8:27b (up to 12 steps)...
+2026-12-26T12:46:13.459   Step 1: get_context {"after":6,"before":6,"line":94} -> Around line #94 (postgres only):
+2026-12-26T12:46:13.460   Step 1: timeline {} -> Time (UTC) | lines | warnings | errors
+2026-12-26T12:46:26.770   Step 2: get_context {"after":4,"before":8,"line":95} -> Around line #95 (holdem-app only):
+2026-12-26T12:46:26.771   Step 2: get_context {"after":4,"before":4,"line":112} -> Around line #112 (holdem-app only):
+2026-12-26T12:46:43.493   Step 3: get_context {"after":3,"before":3,"line":148} -> Around line #148 (holdem-app only):
+2026-12-26T12:46:43.494   Step 3: search_logs {"min_level":"FATAL","service":"postgres"} -> Error: search_logs needs a "pattern".
+2026-12-26T12:46:43.498   Step 3: search_logs {"service":"postgres","pattern":"ready to accept|recovery|restart"} -> 5 lines match.
+2026-12-26T12:46:52.360   Step 4: get_context {"after":6,"before":4,"line":199} -> Around line #199 (postgres only):
+2026-12-26T12:46:52.360   Step 4: get_context {"after":5,"before":3,"line":106} -> Around line #106 (postgres only):
+2026-12-26T12:48:14.059   Step 5: report handed in.
+2026-12-26T12:48:14.070 Saved ~/Desktop/Claude Code Projects/ai-agents/lab-runs/2026-12-26/incident-triage/qwen3.8_27b/triage_20261226-174814.md and ~/Desktop/Claude Code Projects/ai-agents/lab-runs/2026-12-26/incident-triage/qwen3.8_27b/triage_20261226-174814_trace.md

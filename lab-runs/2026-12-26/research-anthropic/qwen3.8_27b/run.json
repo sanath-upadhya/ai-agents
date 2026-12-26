@@ -1,0 +1,13 @@
+{
+  "run": "research-anthropic",
+  "agent": "company-research-swarm",
+  "model": "qwen3.8:27b",
+  "arguments": "cd company-research-swarm && mvn -q compile exec:java -Dexec.args=\"'Anthropic' --model qwen3.8:27b\"",
+  "started": "2026-12-26T17:35:59Z",
+  "ended": "2026-12-26T17:45:53Z",
+  "seconds": 593.9,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

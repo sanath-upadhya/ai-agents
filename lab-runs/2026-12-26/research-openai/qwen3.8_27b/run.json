@@ -1,0 +1,13 @@
+{
+  "run": "research-openai",
+  "agent": "company-research-swarm",
+  "model": "qwen3.8:27b",
+  "arguments": "cd company-research-swarm && mvn -q compile exec:java -Dexec.args=\"'OpenAI' --model qwen3.8:27b\"",
+  "started": "2026-12-26T17:24:16Z",
+  "ended": "2026-12-26T17:35:56Z",
+  "seconds": 699.6,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

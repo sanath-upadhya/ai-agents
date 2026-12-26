@@ -1,0 +1,59 @@
+# Interview prep: OpenAI
+
+Researched 2026-12-26 with lfm2.5:8b and searxng search. 15 checked facts from 8 pages.
+
+> Written by AI agents from web pages. Every line links to the pages behind it; open them before you quote a number in an interview.
+
+## What they do
+
+- OpenAI is an AI research and deployment company whose mission is to ensure artificial general intelligence benefits all humanity. [[1]](https://openai.com/about/)
+- We believe AI can empower everyone to achieve their goals, learn more, be happier and more fulfilled, and pursue their dreams, and society will benefit. [[2]](https://openai.com/index/our-principles/)
+
+## Products & Offerings
+
+- Introducing GPT-Live-1.2 with full-duplex video. [[3]](https://openai.com/news/product-releases/)
+- Bringing dots to more people in ChatGPT. [[3]](https://openai.com/news/product-releases/)
+- Introducing GPT-6.2 Astra and Sol. [[3]](https://openai.com/news/product-releases/)
+- Our most capable and intuitive model for work. [[4]](https://openai.com/solutions/)
+- Empower students, educators, and researchers. [[4]](https://openai.com/solutions/)
+
+## Business
+
+- OpenAI generates revenue through ChatGPT consumer subscriptions, business enterprise plans, per-token API access for developers, and a new advertising model on free and low-cost tiers. [[5]](https://www.llms.blog/posts/how-does-openai-make-money-subscriptions-enterprise-api-ads-and-the-microsoft-deal) [[6]](https://axis-intelligence.com/openai-statistics/)
+- The company is valued at $1.25 trillion as of November 6, 2026. [[6]](https://axis-intelligence.com/openai-statistics/)
+
+## Questions you could ask
+
+- What are the specifics of OpenAI's approach to safety cases as outlined in recent updates? [[7]](https://openai.com/news/)
+- What are the details of OpenAI's new advertising model on free and low‑cost tiers described in its revenue streams overview? [[5]](https://www.llms.blog/posts/how-does-openai-make-money-subscriptions-enterprise-api-ads-and-the-microsoft-deal)
+
+## Not found
+
+The search agents found no checked facts for these, so the notes say nothing about them:
+
+- Engineering & Technology: What engineering and technology stack does OpenAI use? (the pages read didn't answer it)
+- Culture & Interview Process: What is OpenAI's company culture and typical interview process? (no pages could be read for this question)
+
+## Sources
+
+1. [About / OpenAI](https://openai.com/about/) (openai.com)
+2. [Our principles / OpenAI](https://openai.com/index/our-principles/) (openai.com)
+3. [Product News and Updates / OpenAI](https://openai.com/news/product-releases/) (openai.com)
+4. [OpenAI Solutions for Business / OpenAI](https://openai.com/solutions/) (openai.com)
+5. [How OpenAI Makes Money: Revenue Streams Explained / LLMs Blog](https://www.llms.blog/posts/how-does-openai-make-money-subscriptions-enterprise-api-ads-and-the-microsoft-deal) (llms.blog)
+6. [OpenAI Statistics 2026-2027: 1.2B Users, $105B Revenue Plan, IPO](https://axis-intelligence.com/openai-statistics/) (axis-intelligence.com)
+7. [OpenAI News / OpenAI](https://openai.com/news/) (openai.com)
+
+## How the swarm worked
+
+| Agent | Job | Pages read | Kept | Dropped | Model time |
+|---|---|---|---|---|---|
+| Planner | 6 questions | - | - | - | 12 s |
+| Search agent 1 | Mission & Target Audience | 3 | 3 facts | 1 | 28 s |
+| Search agent 2 | Products & Offerings | 3 | 5 facts | 0 | 32 s |
+| Search agent 3 | Business Model & Scale | 3 | 3 facts | 4 | 53 s |
+| Search agent 4 | Engineering & Technology | 3 | 0 facts | 0 | 7 s |
+| Search agent 5 | Recent News (2023‑2024) | 3 | 4 facts | 0 | 29 s |
+| Search agent 6 | Culture & Interview Process (no pages could be read for this question) | 0 | 0 facts | 0 | 0 s |
+| Writer | Notes | - | 11 lines | 5 | 44 s |
+

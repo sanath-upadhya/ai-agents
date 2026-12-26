@@ -1,0 +1,55 @@
+diff --git a/dependency-upgrader/sample-project/pom.xml b/dependency-upgrader/sample-project/pom.xml
+index b5ab16c..11d70dd 100644
+--- a/dependency-upgrader/sample-project/pom.xml
++++ b/dependency-upgrader/sample-project/pom.xml
+@@ -13,7 +13,7 @@
+     <properties>
+         <maven.compiler.release>21</maven.compiler.release>
+         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+-        <guava.version>17.0</guava.version>
++        <guava.version>33.8.0-jre</guava.version>
+     </properties>
+ 
+     <dependencies>
+diff --git a/dependency-upgrader/sample-project/src/main/java/com/example/orders/Order.java b/dependency-upgrader/sample-project/src/main/java/com/example/orders/Order.java
+index dc426c2..50c246c 100644
+--- a/dependency-upgrader/sample-project/src/main/java/com/example/orders/Order.java
++++ b/dependency-upgrader/sample-project/src/main/java/com/example/orders/Order.java
+@@ -1,5 +1,6 @@
+ package com.example.orders;
+ 
++import com.google.common.base.MoreObjects;
+ import com.google.common.base.Objects;
+ 
+ import java.math.BigDecimal;
+@@ -17,7 +18,7 @@ public final class Order {
+         this.instrument = instrument;
+         this.quantity = quantity;
+         // Orders booked without a desk go to the default one.
+-        this.desk = Objects.firstNonNull(desk, "UNASSIGNED");
++        this.desk = desk != null ? desk : "UNASSIGNED";
+     }
+ 
+     public String id() {
+@@ -51,7 +52,7 @@ public final class Order {
+ 
+     @Override
+     public String toString() {
+-        return Objects.toStringHelper(this)
++        return MoreObjects.toStringHelper("Order")
+                 .add("id", id)
+                 .add("instrument", instrument)
+                 .add("quantity", quantity)
+diff --git a/dependency-upgrader/sample-project/src/test/java/com/example/orders/OrderBookTest.java b/dependency-upgrader/sample-project/src/test/java/com/example/orders/OrderBookTest.java
+index 6fe99ca..0af178d 100644
+--- a/dependency-upgrader/sample-project/src/test/java/com/example/orders/OrderBookTest.java
++++ b/dependency-upgrader/sample-project/src/test/java/com/example/orders/OrderBookTest.java
+@@ -29,7 +29,7 @@ class OrderBookTest {
+ 
+     @Test
+     void testDataFallsBackToADefaultInstrument() {
+-        String instrument = Objects.firstNonNull(System.getProperty("sample.instrument"), "PE-FUND-7");
++        String instrument = System.getProperty("sample.instrument") != null ? System.getProperty("sample.instrument") : "PE-FUND-7";
+         Order order = new Order("A9", instrument, BigDecimal.ONE, "credit");
+         assertEquals("PE-FUND-7", order.instrument());
+     }

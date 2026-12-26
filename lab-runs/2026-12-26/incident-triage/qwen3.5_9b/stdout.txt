@@ -1,0 +1,71 @@
+# Incident triage: holdem 5xx rate above 5%
+
+_Written by incident-triage with `qwen3.5:9b` on 2026-12-26T20:08:36Z. It only read logs: nothing was changed on any server. The fix steps are suggestions for you to check and run._
+
+**Likely root cause** (confidence: high): PostgreSQL ran out of disk space on the same volume where WAL files and data are stored. Frequent checkpoints (every 19-24 seconds, indicating low max_wal_size) combined with heavy write load from the HandHistoryArchiveJob bulk inserts consumed all available space. When no space remained, postgres crashed at 03:05:05 with "could not write to file... No space left on device", causing holdem-app connection failures and caddy 5xx responses.
+
+## What happened
+
+The holdem service experienced a 5xx spike starting at 03:05:06 UTC due to a cascade failure originating from PostgreSQL disk space exhaustion. PostgreSQL ran out of disk space while attempting bulk inserts into the hand_history_archive table, causing the database to crash. The application (holdem-app) then failed to connect, and Caddy began returning 5xx errors to clients.
+
+## Evidence
+
+Each line below is quoted from the logs by its number, not copied from the model's answer.
+
+- **#69** Postgres warned checkpoints occurring too frequently (24 seconds apart), indicating low max_wal_size causing rapid WAL generation
+  ```
+  #69 2026-12-21T03:01:50Z postgres INFO [61] LOG: checkpoints are occurring too frequently (24 seconds apart)
+  ```
+- **#78** Checkpoints became even more frequent (19 seconds apart), showing the low max_wal_size config exacerbated disk consumption
+  ```
+  #78 2026-12-21T03:02:50Z postgres INFO [61] LOG: checkpoints are occurring too frequently (19 seconds apart)
+  ```
+- **#94** First disk space exhaustion error: postgres failed to extend data file with 'No space left on device' during bulk insert into hand_history_archive
+  ```
+  #94 2026-12-21T03:04:41Z postgres ERROR [73] ERROR: could not extend file "base/16384/24611": No space left on device
+  ```
+- **#106** Postgres crashed with FATAL PANIC 'could not write to file... No space left on device', terminating all server processes
+  ```
+  #106 2026-12-21T03:05:05Z postgres FATAL [61] PANIC: could not write to file "pg_wal/xlogtemp.61": No space left on device
+  ```
+- **#112** holdem-app started receiving 'database system is in recovery mode' errors within 1 second of postgres crash
+  ```
+  #112 2026-12-21T03:05:06Z holdem-app ERROR 1 --- [holdem] [nio-8080-exec-6] o.h.engine.jdbc.spi.SqlExceptionHelper : FATAL: the database system is in recovery mode
+  ```
+- **#110** Caddy returned first 5xx error (status=500) at 03:05:06, immediately after postgres crashed
+  ```
+  #110 2026-12-21T03:05:06Z caddy ERROR {"level":"error","ts":1797822306.086,"logger":"http.log.access.log0","msg":"handled request","request":{"remote_ip":"203.0.113.24","method":"GET","host":"poker.example.net","uri":"/api/tables"},"duration":25.043,"size":0,"status":500}
+  ```
+
+## Timeline
+
+- 2026-12-21T03:01:50Z - Postgres warned checkpoints occurring too frequently (24s apart)
+- 2026-12-21T03:02:50Z - Checkpoints became more frequent (19s apart), HINT to increase max_wal_size
+- 2026-12-21T03:04:41Z - Disk space exhaustion: postgres failed to extend data file during bulk insert
+- 2026-12-21T03:05:05Z - Postgres crashed with FATAL PANIC due to no disk space available
+- 2026-12-21T03:05:06Z - holdem-app started receiving 'database system in recovery mode' errors, Caddy returned 5xx
+
+## Suggested fix steps
+
+1. Check available disk space on the postgres container/host (docker inspect or df -h)
+2. Clear disk space if possible: remove unnecessary logs, old data, or expand the volume
+3. In postgresql.conf, increase max_wal_size to reduce checkpoint frequency (e.g., from default 1GB to 4GB or higher)
+4. Restart postgres service after configuration changes
+5. Verify postgres can write WAL files without errors and checkpoints are less frequent
+6. Run a test query against holdem-app database to confirm connectivity is restored
+7. Monitor for recurring disk space warnings and consider long-term storage expansion
+
+## What to check next
+
+- Check if postgres is still in recovery mode or has come back up normally
+- Verify hand_history_archive table can accept writes without errors
+- Monitor checkpoint frequency and WAL generation rate after fix
+- Check available volume size vs. current usage percentage
+
+## Notes from the program
+
+- Read 246 log lines from samples/holdem-db-disk-full.log.
+- Masked 2 secrets or email addresses before the model saw the logs.
+- Used 6 of 12 steps.
+
+

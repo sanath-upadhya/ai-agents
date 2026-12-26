@@ -1,0 +1,23 @@
+Built the sample repo at ~/Desktop/Claude Code Projects/ai-agents/lab-runs/2026-12-26/docs-sync/lfm2.5_8b/sample-repo-20261226-154947
+Compared sample-repo-20261226-154947 with where this branch left main: 2 files changed.
+Checking 8 doc blocks with lfm2.5:8b:
+  [1/8] InvoiceSender.send(String, boolean)
+        -> out of date, needs a person (23 s)
+  [2/8] README.md, "Usage" (lines 5-10)
+        -> out of date, fixed with 1 edit (25 s)
+  [3/8] README.md, "Options" (lines 11-17)
+        -> out of date, needs a person (12 s)
+  [4/8] README.md, "Configuration" (lines 18-24)
+        -> out of date, needs a person (55 s)
+  [5/8] Javadoc in src/main/java/com/example/invoice/Main.java at line 3
+        -> out of date, needs a person (54 s)
+  [6/8] InvoiceSender.DEFAULT_RETRIES
+        -> still right (7 s)
+  [7/8] InvoiceSender.sendAll(List<String>)
+        -> out of date, needs a person (30 s)
+  [8/8] README.md, "Using it from code" (lines 25-31)
+        -> still right (11 s)
+
+6 doc blocks are out of date: 1 fixed in docs-sync.patch, 5 for you to check by hand.
+Report: ~/Desktop/Claude Code Projects/ai-agents/lab-runs/2026-12-26/docs-sync/lfm2.5_8b/sample-repo-20261226-154947_20261226-155323/report.md
+Patch: ~/Desktop/Claude Code Projects/ai-agents/lab-runs/2026-12-26/docs-sync/lfm2.5_8b/sample-repo-20261226-154947_20261226-155323/docs-sync.patch  (apply with: git apply <patch>, or run again with --apply)

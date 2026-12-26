@@ -1,0 +1,13 @@
+{
+  "run": "release-notes",
+  "agent": "release-notes",
+  "model": "nemotron-cascade3",
+  "arguments": "cd release-notes && mvn -q compile exec:java -Dexec.args=\"sanath-upadhya/churn-of-ages --since v0.4.0 --model nemotron-cascade3 --out 'lab-runs/2026-12-26/release-notes/nemotron-cascade3'\"",
+  "started": "2026-12-26T19:12:36Z",
+  "ended": "2026-12-26T19:13:19Z",
+  "seconds": 43.5,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

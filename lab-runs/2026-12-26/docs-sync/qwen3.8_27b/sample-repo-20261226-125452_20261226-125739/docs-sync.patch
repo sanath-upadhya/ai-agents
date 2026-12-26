@@ -1,0 +1,68 @@
+diff --git a/src/main/java/com/example/invoice/InvoiceSender.java b/src/main/java/com/example/invoice/InvoiceSender.java
+index 83587db..2aaa221 100644
+--- a/src/main/java/com/example/invoice/InvoiceSender.java
++++ b/src/main/java/com/example/invoice/InvoiceSender.java
+@@ -25,7 +25,8 @@ public class InvoiceSender {
+     /**
+      * Sends the latest invoice to a customer.
+      *
+-     * @param customerId the customer's id, for example "C-1042"
++     * @param accountId the customer's id, for example "C-1042"
++     * @param dryRun if true, print the invoice body instead of sending it
+      * @return true if the mail server accepted the email
+      */
+     public boolean send(String accountId, boolean dryRun) {
+diff --git a/README.md b/README.md
+index ba67bef..af60f80 100644
+--- a/README.md
++++ b/README.md
+@@ -5,7 +5,7 @@ Sends each customer their latest invoice by email, retrying when the mail server
+ ## Usage
+ 
+ ```bash
+-java -jar invoice-sender.jar --customer C-1042 --max-retries 3
++java -jar invoice-sender.jar --customer C-1042 --retries 3
+ ```
+ 
+ ## Options
+@@ -13,20 +13,21 @@ java -jar invoice-sender.jar --customer C-1042 --max-retries 3
+ | Option | What it does |
+ |---|---|
+ | `--customer ID` | The customer to send the invoice to |
+-| `--max-retries N` | How many times to retry a failed send (default 3) |
++| `--retries N` | How many times to retry a failed send (default 3) |
++| `--dry-run` | Print what would be sent without actually sending |
+ 
+ ## Configuration
+ 
+ | Variable | Default | What it does |
+ |---|---|---|
+-| `INVOICE_TIMEOUT_SECONDS` | `30` | How long to wait for the mail server, in seconds |
++| `INVOICE_TIMEOUT_MS` | `30000` | How long to wait for the mail server, in milliseconds |
+ | `INVOICE_FROM` | `billing@example.com` | The address invoices come from |
+ 
+ ## Using it from code
+ 
+ ```java
+ InvoiceSender sender = new InvoiceSender(mailer);
+-boolean sent = sender.send("C-1042");
++boolean sent = sender.send("C-1042", false);
+ ```
+ 
+ ## License
+diff --git a/src/main/java/com/example/invoice/Main.java b/src/main/java/com/example/invoice/Main.java
+index ccf1cc2..eaec8f0 100644
+--- a/src/main/java/com/example/invoice/Main.java
++++ b/src/main/java/com/example/invoice/Main.java
+@@ -1,9 +1,9 @@
+ package com.example.invoice;
+ 
+ /**
+- * The command line: {@code --customer ID [--max-retries N]}.
++ * The command line: {@code --customer ID [--retries N] [--dry-run]}.
+  *
+- * Reads INVOICE_TIMEOUT_SECONDS and INVOICE_FROM from the environment.
++ * Reads INVOICE_TIMEOUT_MS and INVOICE_FROM from the environment.
+  */
+ public final class Main {
+ 

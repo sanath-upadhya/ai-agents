@@ -1,0 +1,13 @@
+{
+  "run": "release-notes",
+  "agent": "release-notes",
+  "model": "qwen3.5:9b",
+  "arguments": "cd release-notes && mvn -q compile exec:java -Dexec.args=\"sanath-upadhya/churn-of-ages --since v0.4.0 --model qwen3.5:9b --out 'lab-runs/2026-12-26/release-notes/qwen3.5_9b'\"",
+  "started": "2026-12-26T20:25:55Z",
+  "ended": "2026-12-26T20:30:59Z",
+  "seconds": 304.1,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

@@ -1,0 +1,13 @@
+{
+  "run": "pr-reviewer",
+  "agent": "pr-reviewer",
+  "model": "lfm2.5:8b",
+  "arguments": "cd pr-reviewer && mvn -q compile exec:java -Dexec.args=\"sanath-upadhya/texas-hold-em-poker#107 --model lfm2.5:8b\"",
+  "started": "2026-12-26T20:31:04Z",
+  "ended": "2026-12-26T20:32:29Z",
+  "seconds": 84.5,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

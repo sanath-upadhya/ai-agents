@@ -1,0 +1,13 @@
+{
+  "run": "pr-review-swarm",
+  "agent": "pr-review-swarm",
+  "model": "lfm2.5:8b",
+  "arguments": "cd pr-review-swarm && mvn -q compile exec:java -Dexec.args=\"sanath-upadhya/texas-hold-em-poker#107 --model lfm2.5:8b\"",
+  "started": "2026-12-26T20:32:30Z",
+  "ended": "2026-12-26T20:37:18Z",
+  "seconds": 287.8,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

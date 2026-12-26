@@ -1,0 +1,1 @@
+cd pr-reviewer && mvn -q compile exec:java -Dexec.args="sanath-upadhya/texas-hold-em-poker#107 --model qwen3.8:27b"

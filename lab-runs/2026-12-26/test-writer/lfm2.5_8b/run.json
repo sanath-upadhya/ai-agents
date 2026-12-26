@@ -1,0 +1,13 @@
+{
+  "run": "test-writer",
+  "agent": "test-writer",
+  "model": "lfm2.5:8b",
+  "arguments": "cd test-writer && mvn -q compile exec:java -Dexec.args=\"sample-project com.example.shop.PriceCalculator --model lfm2.5:8b\"",
+  "started": "2026-12-26T20:42:04Z",
+  "ended": "2026-12-26T20:45:50Z",
+  "seconds": 225.9,
+  "exit_code": 1,
+  "result": "failed",
+  "note": "exit code 1; see progress.log",
+  "ai_agents_commit": "c422e91"
+}

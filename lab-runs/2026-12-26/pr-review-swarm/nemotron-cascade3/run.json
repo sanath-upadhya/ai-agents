@@ -1,0 +1,13 @@
+{
+  "run": "pr-review-swarm",
+  "agent": "pr-review-swarm",
+  "model": "nemotron-cascade3",
+  "arguments": "cd pr-review-swarm && mvn -q compile exec:java -Dexec.args=\"sanath-upadhya/texas-hold-em-poker#107 --model nemotron-cascade3\"",
+  "started": "2026-12-26T18:01:35Z",
+  "ended": "2026-12-26T18:31:05Z",
+  "seconds": 1770.5,
+  "exit_code": 1,
+  "result": "failed",
+  "note": "exit code 1; see progress.log",
+  "ai_agents_commit": "c422e91"
+}

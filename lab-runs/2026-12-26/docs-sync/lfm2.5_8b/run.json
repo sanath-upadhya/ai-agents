@@ -1,0 +1,13 @@
+{
+  "run": "docs-sync",
+  "agent": "docs-sync",
+  "model": "lfm2.5:8b",
+  "arguments": "cd docs-sync && mvn -q compile exec:java -Dexec.args=\"--sample --model lfm2.5:8b --out 'lab-runs/2026-12-26/docs-sync/lfm2.5_8b'\"",
+  "started": "2026-12-26T20:49:46Z",
+  "ended": "2026-12-26T20:53:23Z",
+  "seconds": 217.1,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

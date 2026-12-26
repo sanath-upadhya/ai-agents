@@ -1,0 +1,13 @@
+{
+  "run": "docs-sync",
+  "agent": "docs-sync",
+  "model": "nemotron-cascade3",
+  "arguments": "cd docs-sync && mvn -q compile exec:java -Dexec.args=\"--sample --model nemotron-cascade3 --out 'lab-runs/2026-12-26/docs-sync/nemotron-cascade3'\"",
+  "started": "2026-12-26T19:05:19Z",
+  "ended": "2026-12-26T19:12:35Z",
+  "seconds": 435.2,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

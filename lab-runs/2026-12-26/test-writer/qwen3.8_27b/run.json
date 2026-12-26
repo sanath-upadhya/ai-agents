@@ -1,0 +1,13 @@
+{
+  "run": "test-writer",
+  "agent": "test-writer",
+  "model": "qwen3.8:27b",
+  "arguments": "cd test-writer && mvn -q compile exec:java -Dexec.args=\"sample-project com.example.shop.PriceCalculator --model qwen3.8:27b\"",
+  "started": "2026-12-26T17:48:15Z",
+  "ended": "2026-12-26T17:52:49Z",
+  "seconds": 273.7,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

@@ -1,1 +1,0 @@
-cd model-eval && mvn -q compile exec:java -Dexec.args="--models lfm2.5:8b --runs 3 --out 'lab-runs/2026-12-26/model-eval/lfm2.5_8b'"

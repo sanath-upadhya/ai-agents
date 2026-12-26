@@ -1,0 +1,13 @@
+{
+  "run": "incident-triage",
+  "agent": "incident-triage",
+  "model": "qwen3.5:9b",
+  "arguments": "cd incident-triage && mvn -q compile exec:java -Dexec.args=\"--alert 'holdem 5xx rate above 5%' --model qwen3.5:9b --out 'lab-runs/2026-12-26/incident-triage/qwen3.5_9b' samples/holdem-db-disk-full.log\"",
+  "started": "2026-12-26T20:06:59Z",
+  "ended": "2026-12-26T20:08:36Z",
+  "seconds": 97.3,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

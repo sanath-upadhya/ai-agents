@@ -1,0 +1,1 @@
+cd release-notes && mvn -q compile exec:java -Dexec.args="sanath-upadhya/churn-of-ages --since v0.4.0 --model nemotron-cascade3 --out 'lab-runs/2026-12-26/release-notes/nemotron-cascade3'"

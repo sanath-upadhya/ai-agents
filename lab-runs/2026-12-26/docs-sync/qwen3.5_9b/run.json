@@ -1,0 +1,13 @@
+{
+  "run": "docs-sync",
+  "agent": "docs-sync",
+  "model": "qwen3.5:9b",
+  "arguments": "cd docs-sync && mvn -q compile exec:java -Dexec.args=\"--sample --model qwen3.5:9b --out 'lab-runs/2026-12-26/docs-sync/qwen3.5_9b'\"",
+  "started": "2026-12-26T20:17:24Z",
+  "ended": "2026-12-26T20:25:52Z",
+  "seconds": 508.0,
+  "exit_code": 0,
+  "result": "done",
+  "note": "",
+  "ai_agents_commit": "c422e91"
+}

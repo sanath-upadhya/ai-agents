@@ -1,0 +1,1 @@
+cd codebase-qa && mvn -q compile exec:java -Dexec.args="ask '~/code/churn-of-ages' 'Where is the asura wave timer handled?' --model lfm2.5:8b"

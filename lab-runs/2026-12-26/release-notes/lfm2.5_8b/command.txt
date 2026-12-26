@@ -1,0 +1,1 @@
+cd release-notes && mvn -q compile exec:java -Dexec.args="sanath-upadhya/churn-of-ages --since v0.4.0 --model lfm2.5:8b --out 'lab-runs/2026-12-26/release-notes/lfm2.5_8b'"

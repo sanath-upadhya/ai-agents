@@ -1,1 +1,0 @@
-cd model-eval && mvn -q compile exec:java -Dexec.args="--models qwen3.5:9b --runs 3 --out 'lab-runs/2026-12-26/model-eval/qwen3.5_9b'"

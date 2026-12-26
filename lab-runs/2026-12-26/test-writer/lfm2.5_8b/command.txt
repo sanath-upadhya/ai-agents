@@ -1,0 +1,1 @@
+cd test-writer && mvn -q compile exec:java -Dexec.args="sample-project com.example.shop.PriceCalculator --model lfm2.5:8b"

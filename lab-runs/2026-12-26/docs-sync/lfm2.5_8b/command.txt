@@ -1,0 +1,1 @@
+cd docs-sync && mvn -q compile exec:java -Dexec.args="--sample --model lfm2.5:8b --out 'lab-runs/2026-12-26/docs-sync/lfm2.5_8b'"

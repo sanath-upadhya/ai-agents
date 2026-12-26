@@ -1,0 +1,13 @@
+{
+  "run": "incident-triage",
+  "agent": "incident-triage",
+  "model": "lfm2.5:8b",
+  "arguments": "cd incident-triage && mvn -q compile exec:java -Dexec.args=\"--alert 'holdem 5xx rate above 5%' --model lfm2.5:8b --out 'lab-runs/2026-12-26/incident-triage/lfm2.5_8b' samples/holdem-db-disk-full.log\"",
+  "started": "2026-12-26T20:41:21Z",
+  "ended": "2026-12-26T20:42:03Z",
+  "seconds": 41.5,
+  "exit_code": 3,
+  "result": "failed",
+  "note": "the model never handed in a report (exit 3)",
+  "ai_agents_commit": "c422e91"
+}

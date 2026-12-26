@@ -1,0 +1,38 @@
+# Interview prep: OpenAI
+
+Researched 2026-12-26 with nemotron-cascade3 and searxng search. 48 checked facts from 12 pages.
+
+> Written by AI agents from web pages. Every line links to the pages behind it; open them before you quote a number in an interview.
+
+## Company Overview
+
+- OpenAI is structured as a nonprofit foundation and a for-profit group (F4). [[1]](https://openai.com/about/)
+- OpenAI defines AGI as AI systems that are generally smarter than humans (F3). [[1]](https://openai.com/about/)
+
+## AI Products
+
+- GPT-4 is available on ChatGPT Plus and as an API for developers to build applications and services (F9). [[2]](https://openai.com/index/gpt-4/)
+
+## Questions you could ask
+
+- How does the company's vision for universal prosperity (F6, F7) translate into specific AI products for diverse populations? [[3]](https://openai.com/index/our-principles/)
+
+## Sources
+
+1. [About / OpenAI](https://openai.com/about/) (openai.com)
+2. [GPT-4 / OpenAI](https://openai.com/index/gpt-4/) (openai.com)
+3. [Our principles / OpenAI](https://openai.com/index/our-principles/) (openai.com)
+
+## How the swarm worked
+
+| Agent | Job | Pages read | Kept | Dropped | Model time |
+|---|---|---|---|---|---|
+| Planner | 6 questions | - | - | - | 22 s |
+| Search agent 1 | Company Overview | 3 | 8 facts | 2 | 46 s |
+| Search agent 2 | AI Products | 3 | 10 facts | 0 | 1 min 16 s |
+| Search agent 3 | Business Model and Scale | 3 | 10 facts | 0 | 4 min 13 s |
+| Search agent 4 | Recent News (2023-2024) | 3 | 6 facts | 4 | 2 min 7 s |
+| Search agent 5 | Interview Process and Culture | 3 | 9 facts | 1 | 54 s |
+| Search agent 6 | Engineering and Research | 3 | 5 facts | 5 | 44 s |
+| Writer | Notes | - | 4 lines | 17 | 2 min 11 s |
+
