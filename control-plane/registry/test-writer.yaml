@@ -1,0 +1,48 @@
+# test-writer is a true agent loop: the model picks tools, and finish is
+# gated in code on the latest saved tests passing (Toolbox.green()).
+id: test-writer
+displayName: test-writer
+description: Writes JUnit tests for a Java class, runs them with Maven, and fixes them until they pass.
+shape: loop
+tier: 0
+enabled: true
+workingDirectory: test-writer
+# {args} is replaced with the run's arguments, e.g.
+#   sample-project com.example.shop.PriceCalculator
+command: ["mvn", "-q", "compile", "exec:java", "-Dexec.args={args}"]
+# Only these variables are passed through to the run, on top of PATH/HOME.
+# Secrets are never listed here; per-run scoped injection is M2.
+envAllowlist:
+  - OLLAMA_URL
+  - REVIEW_MODEL
+  - REVIEW_THINK
+  - REVIEW_CONTEXT_TOKENS
+  - REVIEW_TEMPERATURE
+  - REVIEW_TOP_K
+  - REVIEW_TOP_P
+  - REVIEW_TIMEOUT_SECONDS
+  - TEST_WRITER_MODEL
+  - TEST_WRITER_MAX_TURNS
+  - TEST_WRITER_MAX_RUNS
+  - TEST_WRITER_MAX_BUG_REPORTS
+  - TEST_WRITER_MIN_TESTS
+  - TEST_WRITER_COVERAGE
+  - TEST_WRITER_MVN
+  - TEST_WRITER_RUN_TIMEOUT_SECONDS
+tools:
+  - name: read_file
+    risk: read
+  - name: list_files
+    risk: read
+  - name: write_test_file
+    risk: write
+  - name: run_tests
+    risk: write
+  - name: report_bug
+    risk: write
+  - name: finish
+    risk: read
+termination: finish is accepted only when the latest saved test file has been run and passed; turn and test-run caps bound the loop.
+# Declared for the registry; budget enforcement is M2, not M1.
+limits:
+  maxWallClockSeconds: 1800

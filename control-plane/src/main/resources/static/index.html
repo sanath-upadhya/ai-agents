@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent control plane</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 2rem auto; max-width: 56rem; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.05rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #ddd; font-size: .9rem; }
+  .shape { font-variant: small-caps; }
+  .disabled { color: #888; }
+  pre { background: #111; color: #eee; padding: 1rem; overflow: auto; min-height: 8rem; white-space: pre-wrap; }
+  input[type=text] { width: 28rem; max-width: 90%; }
+  button { cursor: pointer; }
+  .error { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>Agent control plane</h1>
+<p>M1: registry and durable run state. Localhost only. Approvals, policy and budgets arrive in M2.</p>
+
+<h2>Agents</h2>
+<table>
+  <thead><tr><th>Agent</th><th>Shape</th><th>Tier</th><th>Enabled</th><th>What it does</th></tr></thead>
+  <tbody id="agents"></tbody>
+</table>
+
+<h2>Launch a run</h2>
+<p>
+  <select id="agent"></select>
+  <input type="text" id="args" placeholder="arguments, e.g. --sample">
+  <button id="launch">Launch</button>
+  <span class="error" id="launch-error"></span>
+</p>
+
+<h2>Runs</h2>
+<table>
+  <thead><tr><th>Started</th><th>Agent</th><th>State</th><th>Exit</th><th></th></tr></thead>
+  <tbody id="runs"></tbody>
+</table>
+
+<h2>Log</h2>
+<pre id="log">Pick a run to watch its log.</pre>
+
+<script>
+const $ = id => document.getElementById(id);
+let logSource = null;
+
+function cell(text, className) {
+  const td = document.createElement('td');
+  td.textContent = text ?? '';
+  if (className) td.className = className;
+  return td;
+}
+
+async function loadAgents() {
+  const agents = await (await fetch('/api/agents')).json();
+  const body = $('agents');
+  body.replaceChildren();
+  const select = $('agent');
+  select.replaceChildren();
+  for (const agent of agents) {
+    const row = document.createElement('tr');
+    if (!agent.enabled) row.className = 'disabled';
+    row.append(cell(agent.id), cell(agent.shape, 'shape'), cell(agent.tier),
+               cell(agent.enabled ? 'yes' : 'no'), cell(agent.description));
+    body.append(row);
+    if (agent.enabled) {
+      const option = document.createElement('option');
+      option.value = agent.id;
+      option.textContent = agent.id + ' (' + agent.shape + ')';
+      select.append(option);
+    }
+  }
+}
+
+async function loadRuns() {
+  const runs = await (await fetch('/api/runs')).json();
+  const body = $('runs');
+  body.replaceChildren();
+  for (const run of runs) {
+    const row = document.createElement('tr');
+    row.append(cell(run.createdAt), cell(run.agentId), cell(run.state), cell(run.exitCode));
+    const actions = document.createElement('td');
+    const watch = document.createElement('button');
+    watch.textContent = 'Log';
+    watch.onclick = () => watchLog(run.id);
+    actions.append(watch);
+    if (!['SUCCEEDED', 'FAILED', 'KILLED', 'BUDGET_EXCEEDED'].includes(run.state)) {
+      const kill = document.createElement('button');
+      kill.textContent = 'Kill';
+      kill.onclick = async () => { await fetch('/api/runs/' + run.id + '/kill', {method: 'POST'}); loadRuns(); };
+      actions.append(' ', kill);
+    }
+    row.append(actions);
+    body.append(row);
+  }
+}
+
+function watchLog(runId) {
+  if (logSource) logSource.close();
+  $('log').textContent = '';
+  logSource = new EventSource('/api/runs/' + runId + '/log/stream');
+  logSource.addEventListener('line', event => { $('log').textContent += event.data + '\n'; });
+  logSource.addEventListener('done', () => { logSource.close(); loadRuns(); });
+}
+
+$('launch').onclick = async () => {
+  $('launch-error').textContent = '';
+  const args = $('args').value.trim() ? $('args').value.trim().split(/\s+/) : [];
+  const response = await fetch('/api/runs', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({agentId: $('agent').value, args})
+  });
+  const body = await response.json();
+  if (!response.ok) {
+    $('launch-error').textContent = body.error || response.status;
+    return;
+  }
+  await loadRuns();
+  watchLog(body.id);
+};
+
+loadAgents();
+loadRuns();
+setInterval(loadRuns, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Stub entry: registered so the registry shows the whole repo, but not
+# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+id: model-eval
+displayName: model-eval
+description: Runs planted-bug cases through local models and scores their reviews.
+shape: eval
+tier: 0
+enabled: false
+workingDirectory: model-eval
+command: []
+envAllowlist: []
+tools: []
+termination: Not launchable yet; declared here for registry completeness.
+limits: {}

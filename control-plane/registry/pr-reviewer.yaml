@@ -1,0 +1,14 @@
+# Stub entry: registered so the registry shows the whole repo, but not
+# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+id: pr-reviewer
+displayName: pr-reviewer
+description: Reviews a GitHub pull request and prints a summary, likely bugs and risky spots.
+shape: pipeline
+tier: 0
+enabled: false
+workingDirectory: pr-reviewer
+command: []
+envAllowlist: []
+tools: []
+termination: Not launchable yet; declared here for registry completeness.
+limits: {}
