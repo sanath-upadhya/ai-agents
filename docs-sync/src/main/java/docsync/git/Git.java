@@ -41,6 +41,7 @@ public class Git {
         command.add("color.ui=never");
         command.addAll(List.of(args));
         ProcessBuilder pb = new ProcessBuilder(command).directory(repo.toFile());
+        ChildEnvironment.scrub(pb.environment());
         pb.environment().put("GIT_PAGER", "cat");
         pb.environment().put("LC_ALL", "C");
         Process p = pb.start();

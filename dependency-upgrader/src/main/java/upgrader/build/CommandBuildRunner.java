@@ -27,10 +27,12 @@ public final class CommandBuildRunner implements BuildRunner {
     @Override
     public BuildResult build(Path project) throws IOException, InterruptedException {
         Instant started = Instant.now();
-        Process process = new ProcessBuilder("sh", "-c", command)
+        ProcessBuilder builder = new ProcessBuilder("sh", "-c", command)
                 .directory(project.toFile())
-                .redirectErrorStream(true)
-                .start();
+                .redirectErrorStream(true);
+        // The build runs project code the model may have edited: no agent credentials.
+        ChildEnvironment.scrub(builder.environment());
+        Process process = builder.start();
         process.getOutputStream().close();
 
         ByteArrayOutputStream log = new ByteArrayOutputStream();

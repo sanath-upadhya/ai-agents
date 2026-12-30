@@ -43,11 +43,13 @@ public class MavenTestRunner implements TestRunner {
             clearOldResults(projectDir);
             List<String> command = command(testClass);
             Path log = Files.createTempFile("test-writer-mvn", ".log");
-            Process process = new ProcessBuilder(command)
+            ProcessBuilder builder = new ProcessBuilder(command)
                     .directory(projectDir.toFile())
                     .redirectErrorStream(true)
-                    .redirectOutput(log.toFile())
-                    .start();
+                    .redirectOutput(log.toFile());
+            // Model-written tests run here: no agent credentials in their environment.
+            ChildEnvironment.scrub(builder.environment());
+            Process process = builder.start();
             boolean finished = process.waitFor(settings.runTimeoutSec(), TimeUnit.SECONDS);
             if (!finished) {
                 process.descendants().forEach(ProcessHandle::destroyForcibly);
