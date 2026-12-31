@@ -23,8 +23,17 @@ public final class PolicyEngine {
     public record Verdict(Decision decision, String reason) {
     }
 
-    /** What admission resolved: the grants and budget this run actually gets. */
-    public record Admission(List<String> grants, List<String> grantedTools, Run.Budget budget) {
+    /**
+     * What admission resolved: the grants and budget this run actually gets.
+     * {@code approvalTools} are granted tools that must pause for operator
+     * approval (manifest flag, external/destructive risk, or — for a child —
+     * an approval-gated parent grant, which spawning may never weaken).
+     */
+    public record Admission(List<String> grants, List<String> grantedTools, Run.Budget budget,
+                            List<AgentManifest.Tool> grantedToolDefs, Set<String> approvalTools) {
+        public Admission(List<String> grants, List<String> grantedTools, Run.Budget budget) {
+            this(grants, grantedTools, budget, List.of(), Set.of());
+        }
     }
 
     /**
@@ -60,10 +69,122 @@ public final class PolicyEngine {
         if (budget.maxWallClockSeconds() != null && budget.maxWallClockSeconds() <= 0) {
             throw new IllegalArgumentException("maxWallClockSeconds must be positive");
         }
+        return admission(granted, budget, Set.of());
+    }
+
+    private static Admission admission(List<AgentManifest.Tool> granted, Run.Budget budget,
+                                       Set<String> extraApprovalTools) {
+        Set<String> approval = new java.util.HashSet<>(extraApprovalTools);
+        for (AgentManifest.Tool tool : granted) {
+            if (tool.approval()
+                    || tool.risk() == AgentManifest.Tool.Risk.EXTERNAL
+                    || tool.risk() == AgentManifest.Tool.Risk.DESTRUCTIVE) {
+                approval.add(tool.name());
+            }
+        }
         return new Admission(
                 granted.stream().map(AgentManifest.Tool::grant).toList(),
                 granted.stream().map(AgentManifest.Tool::name).toList(),
-                budget);
+                budget, List.copyOf(granted), Set.copyOf(approval));
+    }
+
+    /**
+     * Admit a child run spawned by a parent (M4). Attenuation is the whole
+     * rule: every child grant must be declared in the child manifest AND
+     * covered by one of the parent's effective grants (same tool, parent
+     * scope covering the child scope). A requested grant outside either is
+     * rejected, never silently trimmed — the parent asked for authority it
+     * does not hold. With no explicit request the child gets the attenuated
+     * intersection. Approval gating is inherited: a tool the parent may use
+     * only with approval stays approval-gated for the child. The child
+     * budget is the tightest of child-manifest caps, the request, and the
+     * parent's caps (the tree additionally shares the root budget at
+     * metering time).
+     */
+    public Admission admitChild(List<String> parentGrants, Set<String> parentApprovalTools,
+                                Run.Budget parentBudget, AgentManifest childManifest,
+                                List<String> requestedGrants, Run.Budget requested) {
+        List<AgentManifest.Tool> covered = childManifest.tools().stream()
+                .filter(tool -> coveringParentGrant(parentGrants, tool) != null)
+                .toList();
+        List<AgentManifest.Tool> granted = new ArrayList<>();
+        if (requestedGrants == null || requestedGrants.isEmpty()) {
+            granted.addAll(covered);
+        } else {
+            for (String want : requestedGrants) {
+                AgentManifest.Tool declared = childManifest.tools().stream()
+                        .filter(t -> t.name().equals(want) || t.grant().equals(want))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "grant '" + want + "' is not declared for child agent " + childManifest.id()
+                                        + " (default-deny)"));
+                if (coveringParentGrant(parentGrants, declared) == null) {
+                    throw new IllegalArgumentException(
+                            "grant '" + declared.grant() + "' exceeds the parent run's grants " + parentGrants
+                                    + " (attenuation: a child cannot hold authority its parent does not)");
+                }
+                if (!granted.contains(declared)) {
+                    granted.add(declared);
+                }
+            }
+        }
+        Admission base = admit(childManifest, granted.stream().map(AgentManifest.Tool::name).toList(), requested);
+        Run.Budget budget = new Run.Budget(
+                minCap(base.budget().maxTurns(), parentBudget.maxTurns()),
+                minCap(base.budget().maxWallClockSeconds(), parentBudget.maxWallClockSeconds()),
+                minCap(base.budget().maxTokens(), parentBudget.maxTokens()),
+                minCap(base.budget().maxToolCalls(), parentBudget.maxToolCalls()),
+                minCapUsd(base.budget().maxEstimatedUsd(), parentBudget.maxEstimatedUsd()));
+        Set<String> inheritedApproval = new java.util.HashSet<>();
+        for (AgentManifest.Tool tool : granted) {
+            if (parentApprovalTools.contains(tool.name())) {
+                inheritedApproval.add(tool.name());
+            }
+        }
+        return admission(granted, budget, inheritedApproval);
+    }
+
+    /** The parent grant covering this child tool, or null when none does. */
+    private static String coveringParentGrant(List<String> parentGrants, AgentManifest.Tool childTool) {
+        for (String grant : parentGrants) {
+            int colon = grant.indexOf(':');
+            String name = colon < 0 ? grant : grant.substring(0, colon);
+            String scope = colon < 0 ? "**" : grant.substring(colon + 1);
+            if (name.equals(childTool.name()) && scopeMatches(scope, childTool.scope())) {
+                return grant;
+            }
+        }
+        return null;
+    }
+
+    private static Integer minCap(Integer a, Integer b) {
+        if (a == null) {
+            return b;
+        }
+        if (b == null) {
+            return a;
+        }
+        return Math.min(a, b);
+    }
+
+    private static Long minCap(Long a, Long b) {
+        if (a == null) {
+            return b;
+        }
+        if (b == null) {
+            return a;
+        }
+        return Math.min(a, b);
+    }
+
+    private static Double minCapUsd(Double a, Double b) {
+        if (a == null) {
+            return b;
+        }
+        if (b == null) {
+            return a;
+        }
+        return Math.min(a, b);
     }
 
     private static Integer tighter(String name, Integer want, Integer cap) {

@@ -67,6 +67,9 @@ public final class ApiController {
     public record DecideRequest(String decision, String decidedBy, String reason) {
     }
 
+    public record ClaimArtifactRequest(String artifact) {
+    }
+
     @GetMapping("/agents")
     public List<AgentManifest> agents() {
         return runManager.agents();
@@ -93,6 +96,33 @@ public final class ApiController {
     public Run run(@PathVariable("id") String id) {
         return runManager.find(id)
                 .orElseThrow(() -> new NoSuchElementException("unknown run: " + id));
+    }
+
+    /**
+     * M4 run tree: the run, its descendants, combined (tree) usage and the
+     * tree's artifact ownership. Combined cost is the tree usage; estimated
+     * USD is honestly 0 for local Ollama runs.
+     */
+    @GetMapping("/runs/{id}/tree")
+    public RunManager.RunTree tree(@PathVariable("id") String id) {
+        return runManager.tree(id);
+    }
+
+    /** Claim an artifact for a run inside its tree (single-owner rule). */
+    @PostMapping("/runs/{id}/artifacts")
+    public ResponseEntity<?> claimArtifact(@PathVariable("id") String id,
+                                           @RequestBody ClaimArtifactRequest request) {
+        if (request == null || request.artifact() == null || request.artifact().isBlank()) {
+            throw new IllegalArgumentException("artifact is required");
+        }
+        var claim = runManager.claimArtifact(id, request.artifact());
+        if (!claim.ownerRunId().equals(id)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "artifact", claim.artifact(),
+                    "ownerRunId", claim.ownerRunId(),
+                    "error", "artifact already owned by run " + claim.ownerRunId()));
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(claim);
     }
 
     /** Pending approvals by default; ?status=APPROVED|DENIED|ALL for history. */

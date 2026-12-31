@@ -15,16 +15,22 @@ It wraps two agents that prove both shapes in this repo:
   decides where to look and whether a fix is safe, and the model has no tools.
   The registry labels it `pipeline`, because that is what it is.
 
-The other eight modules are registered as disabled stubs, so the registry
+The two swarms are wrapped too (M4):
+[pr-review-swarm](../pr-review-swarm/) and
+[company-research-swarm](../company-research-swarm/) fan out to specialist /
+researcher **child runs** with attenuated grants and a shared tree budget.
+The remaining modules are registered as disabled stubs, so the registry
 shows the whole repo; [model-eval](../model-eval/) is enabled as the eval
-suite. Multiagent orchestration is M4, a read-only public replay M5.
+suite. A read-only public replay is M5.
 Nothing here is a chatbot, a new agent framework, or a hosted service:
 agents keep their own loops and pipelines, and the plane wraps them as
 subprocesses.
 
 Milestones: M1 registry + durable run state. M2 policy, identity,
 approvals, budgets, scoped secrets, hash-chained audit, Tier-1 events.
-**M3 (this) traces, metrics, and the model-eval gate.**
+M3 traces, metrics, and the model-eval gate.
+**M4 (this) multiagent orchestration: child runs, attenuated grants,
+shared tree budget, cascade kill, single-owner artifacts.**
 
 ## Run it
 
@@ -55,6 +61,21 @@ curl -s -X POST http://127.0.0.1:8090/api/runs \
   -H 'Content-Type: application/json' \
   -d '{"agentId":"test-writer","args":["sample-project","com.example.shop.PriceCalculator"]}'
 
+# pr-review-swarm on a PR (needs Ollama; GITHUB_TOKEN only if you inject it).
+# Each specialist and the lead spawn as child runs — watch the tree in the
+# run detail, or GET /api/runs/<id>/tree. --post-comment additionally pauses
+# for approval before anything is written to GitHub.
+curl -s -X POST http://127.0.0.1:8090/api/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"agentId":"pr-review-swarm","args":["sanath-upadhya/ai-agents#20"],
+       "secretEnv":["GITHUB_TOKEN"]}'
+
+# company-research-swarm (needs Ollama plus your search provider, e.g.
+# SearXNG on localhost:8080; inject BRAVE_API_KEY instead for Brave).
+curl -s -X POST http://127.0.0.1:8090/api/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"agentId":"company-research-swarm","args":["\"Acme Corp\"","--role","\"backend engineer\""]}'
+
 curl -s http://127.0.0.1:8090/api/approvals                 # pending approvals
 curl -s -X POST http://127.0.0.1:8090/api/approvals/<id>/decide \
   -H 'Content-Type: application/json' -d '{"decision":"approve"}'
@@ -63,6 +84,7 @@ curl -s http://127.0.0.1:8090/api/runs/<id>                 # one run: grants, b
 curl -s http://127.0.0.1:8090/api/runs/<id>/audit           # its hash-chained audit trail
 curl -s http://127.0.0.1:8090/api/audit/verify              # recompute the whole chain
 curl -s http://127.0.0.1:8090/api/runs/<id>/trace           # trace timeline spans, redacted
+curl -s http://127.0.0.1:8090/api/runs/<id>/tree            # child tree + combined usage + artifacts
 curl -s http://127.0.0.1:8090/api/metrics                   # success/tokens/cost/wait/denial rates
 curl -s http://127.0.0.1:8090/api/runs/<id>/log             # captured stdout/stderr, redacted
 curl -s -X POST http://127.0.0.1:8090/api/runs/<id>/kill
@@ -80,7 +102,7 @@ curl -s -X POST http://127.0.0.1:8090/api/runs \
 ```
 
 State lives in `control-plane/data/` (SQLite plus one directory per run) and
-survives restarts; an M1/M2 database migrates in place. If the control plane
+survives restarts; an M1/M2/M3 database migrates in place. If the control plane
 dies mid-run, the next start recovers the orphaned run as `FAILED` with the
 reason recorded. Delete `data/` to start clean.
 
@@ -147,6 +169,67 @@ can add a hard timeout; timeout means deny).
 
 Standalone, none of these variables are set, the adapter is a no-op, and
 both CLIs behave exactly as they did before the control plane.
+
+## Orchestration: child runs (M4)
+
+Swarms fan out inside one process — specialists are threads, not
+subprocesses — so the plane does not re-implement their merge logic.
+Instead the parent swarm asks the plane to spawn each job as a **child
+run** and executes it under that child's identity:
+
+```json
+CP_EVENT {"type":"spawn_child","spawnId":"…","agentId":"pr-review-specialist","role":"specialist:security:piece 1/3","grants":["review_diff","report_findings"]}
+CP_EVENT {"type":"tool_call","childRunId":"…","tool":"review_diff","scope":"diff/chunk-1"}
+CP_EVENT {"type":"turn","childRunId":"…","tokens":1234,"model":"qwen3.8:27b","promptTokens":1000,"completionTokens":234,"durationMs":4200}
+CP_EVENT {"type":"child_done","childRunId":"…","outcome":"succeeded"}
+CP_EVENT {"type":"claim_artifact","claimId":"…","childRunId":"…","artifact":"facts:question-2"}
+```
+
+Admission is **attenuation**: a child grant must be declared in the child
+manifest *and* covered by a grant the parent run actually holds (same
+tool, parent scope covering the child scope). Asking for more is denied
+and audited, never silently trimmed; with no explicit request the child
+gets the attenuated intersection. Approval gating is inherited — a tool
+the parent may use only with approval stays approval-gated for the child,
+and the approval binds to the child run with the initiator chain recorded
+(`operator via agent:pr-review-swarm run <id>`). Depth is capped at 2
+(root 0, swarm children 1, one nested level), so recursion stays bounded.
+Child-only agents (`pr-review-specialist`, `pr-review-lead`,
+`company-research-planner/-search/-writer`) have no standalone command and
+cannot be launched directly.
+
+Honest limit: a child has no process of its own — it executes in the
+parent process. What the plane owns is its identity, grants, budget,
+trace, audit and lifecycle. That shapes the semantics:
+
+- **Shared tree budget.** Each run meters its own usage; the root's caps
+  are checked against root + all descendants on every usage event,
+  atomically, so concurrent children cannot lose each other's increments
+  (overshoot is bounded by the one event that crosses the cap). A tree
+  breach kills the root process and records the root and its still-active
+  descendants `BUDGET_EXCEEDED`; finished children keep their outcome. A
+  child breaching only its own tighter caps is stopped alone and the
+  swarm records a failed job.
+- **Cascade kill.** Killing a parent kills the whole subtree (process
+  tree TERM→grace→KILL, descendants marked `KILLED`). Killing one child
+  marks it `KILLED` and drops a flag file the adapter checks — its result
+  is discarded, parent and siblings keep running, and the swarm treats it
+  as a failed job. A parent that finishes with children still active
+  leaves them `FAILED`, never `RUNNING` forever.
+- **Single-owner artifacts.** `claim_artifact` (or
+  `POST /api/runs/<id>/artifacts`) claims a name inside the tree; a second
+  run claiming it is denied and audited. The review file, each question's
+  facts and the notes file are claimed this way, so two runs in one tree
+  cannot overwrite each other's output.
+- **Traces/metrics.** Each child keeps its own trace (one trace per run),
+  its root span links back to the parent trace/span, and the parent trace
+  carries a `spawn <role>` span per child. Metrics overall counts root
+  runs with tree-rollup usage, so tokens are never double-counted;
+  per-agent rows include child agents.
+- **Secrets.** A child may request only secrets its manifest declares
+  *and* that were already injected for the parent — spawning never widens
+  secret access, and nothing new is injected for an in-process child.
+  Specialist children do not declare `GITHUB_TOKEN` at all.
 
 ## Secrets and redaction
 

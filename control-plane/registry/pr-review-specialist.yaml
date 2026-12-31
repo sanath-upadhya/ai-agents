@@ -1,0 +1,26 @@
+# Child-only agent: one specialist reviewing one piece of a PR diff, spawned
+# by pr-review-swarm as a child run. No standalone command; direct launch is
+# rejected. Read-only over the diff; findings are its only output.
+id: pr-review-specialist
+displayName: pr-review-specialist
+description: One specialist reviewer (security/performance/tests/correctness) over one diff piece.
+shape: pipeline
+tier: 1
+enabled: true
+childOnly: true
+workingDirectory: pr-review-swarm
+command: []
+envAllowlist: []
+secretEnv: []
+tools:
+  - name: review_diff
+    risk: read
+    scope: "diff/**"
+  - name: report_findings
+    risk: write
+    scope: "findings/**"
+termination: one model call per spawn; ends when findings are reported to the parent.
+limits:
+  maxTurns: 4
+  maxWallClockSeconds: 1200
+  maxToolCalls: 10

@@ -7,7 +7,9 @@ import swarm.diff.Chunk;
 import swarm.diff.DiffChunker;
 import swarm.github.ChangedFile;
 import swarm.github.PullRequest;
+import swarm.controlplane.ControlPlaneEvents;
 import swarm.llm.LocalModel;
+import swarm.llm.RecordingModel;
 import swarm.llm.ModelReply;
 import swarm.review.AgentStats;
 import swarm.review.DroppedFinding;
@@ -62,8 +64,9 @@ public class ReviewSwarm {
     private record JobResult(Job job, SpecialistResult result, String thinking, String problem, double seconds) {
     }
 
-    private final LocalModel specialistModel;
-    private final LocalModel leadModel;
+    private final RecordingModel specialistModel;
+    private final RecordingModel leadModel;
+    private final ControlPlaneEvents events;
     private final DiffChunker chunker;
     private final List<Specialist> agents;
     private final int parallel;
@@ -78,8 +81,16 @@ public class ReviewSwarm {
     public ReviewSwarm(LocalModel specialistModel, LocalModel leadModel, DiffChunker chunker, List<Specialist> agents,
                        int parallel, int leadMaxFindings, String specialistModelName, String leadModelName,
                        Consumer<String> progress) {
-        this.specialistModel = specialistModel;
-        this.leadModel = leadModel;
+        this(specialistModel, leadModel, chunker, agents, parallel, leadMaxFindings,
+                specialistModelName, leadModelName, progress, ControlPlaneEvents.disabled());
+    }
+
+    public ReviewSwarm(LocalModel specialistModel, LocalModel leadModel, DiffChunker chunker, List<Specialist> agents,
+                       int parallel, int leadMaxFindings, String specialistModelName, String leadModelName,
+                       Consumer<String> progress, ControlPlaneEvents events) {
+        this.specialistModel = new RecordingModel(specialistModel);
+        this.leadModel = leadModel == null ? null : new RecordingModel(leadModel);
+        this.events = events == null ? ControlPlaneEvents.disabled() : events;
         this.chunker = chunker;
         this.agents = List.copyOf(agents);
         this.parallel = Math.max(1, parallel);
@@ -167,14 +178,32 @@ public class ReviewSwarm {
                     + (forLead.size() == 1 ? " finding..." : " findings..."));
             long started = System.nanoTime();
             LeadAgent.Decision decision = null;
-            try {
+            ControlPlaneEvents.Child leadChild = events.spawnChild("pr-review-lead", "lead",
+                    List.of("merge_findings", "report_review"), List.of());
+            if (!leadChild.allowed()) {
+                problems.add("The lead agent could not spawn as a child run ("
+                        + leadChild.denyReason() + "), so duplicates were merged by code instead.");
+            } else try {
+                events.toolCall(leadChild, "merge_findings", "findings/all");
+                leadModel.clear();
                 decision = new LeadAgent(leadModel).decide(pr, summaries, forLead);
+                for (RecordingModel.Call call : leadModel.drain()) {
+                    events.turn(leadChild, leadModelName, call.reply().totalTokens(),
+                            call.reply().promptTokens(), call.reply().completionTokens(),
+                            call.durationMs());
+                }
+                events.toolResult(leadChild, "merge_findings",
+                        decision == null ? "unparseable answer" : "merged");
+                events.childDone(leadChild, decision != null,
+                        decision == null ? "lead answer not in expected format" : "");
                 if (decision == null) {
                     problems.add("The lead agent's answer wasn't in the expected format, so duplicates were merged by code instead and nothing was dropped.");
                 }
             } catch (InterruptedException e) {
+                events.childDone(leadChild, false, "interrupted");
                 throw e;
             } catch (Exception e) {
+                events.childDone(leadChild, false, String.valueOf(e.getMessage()));
                 problems.add("The lead agent couldn't finish (" + e.getMessage()
                         + "), so duplicates were merged by code instead and nothing was dropped.");
             }
@@ -250,19 +279,46 @@ public class ReviewSwarm {
 
     private JobResult run(PullRequest pr, List<ChangedFile> files, Job job) throws InterruptedException {
         long started = System.nanoTime();
+        ControlPlaneEvents.Child child = events.spawnChild("pr-review-specialist",
+                "specialist:" + job.agent().displayName() + ":" + job.chunk().label(),
+                List.of("review_diff", "report_findings"), List.of());
+        if (!child.allowed()) {
+            return new JobResult(job, null, null, "Couldn't spawn the " + job.label()
+                    + " as a child run: " + child.denyReason(),
+                    (System.nanoTime() - started) / 1e9);
+        }
         try {
+            events.toolCall(child, "review_diff", "diff/chunk-" + (job.index() + 1));
+            specialistModel.clear();
             ModelReply reply = specialistModel.chat(SpecialistPrompt.SYSTEM_PROMPT,
                     SpecialistPrompt.userMessage(pr, files, job.chunk(), job.agent()));
+            for (RecordingModel.Call call : specialistModel.drain()) {
+                events.turn(child, specialistModelName, call.reply().totalTokens(),
+                        call.reply().promptTokens(), call.reply().completionTokens(),
+                        call.durationMs());
+            }
             double seconds = (System.nanoTime() - started) / 1e9;
+            if (events.childKilled(child)) {
+                events.toolResult(child, "review_diff", "discarded: child killed by operator");
+                return new JobResult(job, null, reply.thinking(),
+                        "The " + job.label() + " was killed by the operator; its findings were discarded.",
+                        seconds);
+            }
             SpecialistResult result = FindingParser.parse(reply.content(), job.agent(), job.chunk());
+            events.toolResult(child, "review_diff",
+                    result.parsed() ? result.findings().size() + " findings" : "unparseable answer");
+            events.childDone(child, result.parsed(),
+                    result.parsed() ? "" : "answer not in expected format");
             if (!result.parsed()) {
                 return new JobResult(job, null, reply.thinking(), "The " + job.label()
                         + " answered in an unexpected format. Its raw answer:\n" + reply.content(), seconds);
             }
             return new JobResult(job, result, reply.thinking(), null, seconds);
         } catch (InterruptedException e) {
+            events.childDone(child, false, "interrupted");
             throw e;
         } catch (Exception e) {
+            events.childDone(child, false, String.valueOf(e.getMessage()));
             return new JobResult(job, null, null, "Couldn't run the " + job.label() + ": " + e.getMessage(),
                     (System.nanoTime() - started) / 1e9);
         }

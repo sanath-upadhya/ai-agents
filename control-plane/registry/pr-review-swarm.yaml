@@ -1,14 +1,68 @@
-# Stub entry: registered so the registry shows the whole repo, but not
-# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+# pr-review-swarm is a fan-out + merge swarm (not a loop): specialists each
+# review one piece of the diff, then a lead agent merges their findings.
+# M4: the parent process spawns each specialist/lead job as a child run via
+# the Tier-1 spawn protocol; children execute in the parent process under
+# attenuated grants and the shared tree budget (see README).
 id: pr-review-swarm
 displayName: pr-review-swarm
 description: Specialist reviewers fan out over a PR, then a lead agent merges their findings.
 shape: swarm
-tier: 0
-enabled: false
+tier: 1
+enabled: true
 workingDirectory: pr-review-swarm
-command: []
-envAllowlist: []
-tools: []
-termination: Not launchable yet; declared here for registry completeness.
-limits: {}
+# {args} is replaced with the run's arguments, e.g.
+#   sanath-upadhya/ai-agents#20 --parallel 2
+command: ["mvn", "-q", "compile", "exec:java", "-Dexec.args={args}"]
+envAllowlist:
+  - OLLAMA_URL
+  - REVIEW_MODEL
+  - LEAD_MODEL
+  - REVIEW_CONTEXT_TOKENS
+  - REVIEW_THINK
+  - REVIEW_TEMPERATURE
+  - REVIEW_TOP_K
+  - REVIEW_TOP_P
+  - REVIEW_TIMEOUT_SECONDS
+  - REVIEW_MAX_LINES_WHOLE
+  - REVIEW_MAX_LINES_PER_CHUNK
+  - SWARM_PARALLEL
+  - SWARM_LEAD_MAX_FINDINGS
+  - GITHUB_API_URL
+modelEnv: REVIEW_MODEL
+# GITHUB_TOKEN is injected per run only when the launch requests it.
+# Specialist children never request it (their manifests do not declare it).
+secretEnv:
+  - GITHUB_TOKEN
+# Parent grants must cover every child grant (attenuation): the parent
+# declares the specialists' and lead's tools alongside its own.
+tools:
+  - name: read_pull_request
+    risk: read
+    scope: "github:pr"
+  - name: review_diff
+    risk: read
+    scope: "diff/**"
+  - name: report_findings
+    risk: write
+    scope: "findings/**"
+  - name: merge_findings
+    risk: read
+    scope: "findings/**"
+  - name: report_review
+    risk: write
+    scope: "reviews/**"
+  - name: spawn_child
+    risk: write
+    scope: "runs/child"
+  - name: write_review_artifact
+    risk: write
+    scope: "reviews/**"
+  - name: post_comment
+    risk: external
+    scope: "github:pr-comment"
+    approval: true
+termination: specialists review every diff piece, the lead (or code) merges findings; the run ends after writing the review artifact and, only with --post-comment plus approval, posting it.
+limits:
+  maxTurns: 80
+  maxWallClockSeconds: 3600
+  maxToolCalls: 200

@@ -1,10 +1,12 @@
 package research;
 
 import research.agents.Grounding;
+import research.controlplane.ControlPlaneEvents;
 import research.agents.PlannerAgent;
 import research.agents.SearchAgent;
 import research.agents.WriterAgent;
 import research.llm.LocalModel;
+import research.llm.RecordingModel;
 import research.model.Fact;
 import research.model.Plan;
 import research.model.QuestionResult;
@@ -40,9 +42,10 @@ import java.util.function.Consumer;
 public class ResearchSwarm {
 
     private final Settings settings;
-    private final LocalModel plannerModel;
-    private final LocalModel searchModel;
-    private final LocalModel writerModel;
+    private final RecordingModel plannerModel;
+    private final RecordingModel searchModel;
+    private final RecordingModel writerModel;
+    private final ControlPlaneEvents events;
     private final SearchTool search;
     private final PageFetcher fetcher;
     private final Consumer<String> progress;
@@ -51,12 +54,25 @@ public class ResearchSwarm {
         this(settings, model, model, model, search, fetcher, progress);
     }
 
+    public ResearchSwarm(Settings settings, LocalModel model, SearchTool search, PageFetcher fetcher,
+                         Consumer<String> progress, ControlPlaneEvents events) {
+        this(settings, model, model, model, search, fetcher, progress, events);
+    }
+
     public ResearchSwarm(Settings settings, LocalModel plannerModel, LocalModel searchModel, LocalModel writerModel,
                          SearchTool search, PageFetcher fetcher, Consumer<String> progress) {
+        this(settings, plannerModel, searchModel, writerModel, search, fetcher, progress,
+                ControlPlaneEvents.disabled());
+    }
+
+    public ResearchSwarm(Settings settings, LocalModel plannerModel, LocalModel searchModel, LocalModel writerModel,
+                         SearchTool search, PageFetcher fetcher, Consumer<String> progress,
+                         ControlPlaneEvents events) {
         this.settings = settings;
-        this.plannerModel = plannerModel;
-        this.searchModel = searchModel;
-        this.writerModel = writerModel;
+        this.plannerModel = new RecordingModel(plannerModel);
+        this.searchModel = new RecordingModel(searchModel);
+        this.writerModel = new RecordingModel(writerModel);
+        this.events = events == null ? ControlPlaneEvents.disabled() : events;
         this.search = search;
         this.fetcher = fetcher;
         this.progress = progress == null ? s -> { } : progress;
@@ -65,7 +81,19 @@ public class ResearchSwarm {
     public Research run(String company, String role, String focus, List<String> extraUrls, LocalDate date)
             throws InterruptedException {
         progress.accept("Planner: splitting the research on " + company + " into questions...");
-        Plan plan = new PlannerAgent(plannerModel, settings.maxQuestions()).plan(company, role, focus);
+        ControlPlaneEvents.Child plannerChild = events.spawnChild("company-research-planner",
+                "planner", List.of("plan_research"), List.of());
+        Plan plan;
+        if (!plannerChild.allowed()) {
+            throw new IllegalStateException("planner could not spawn as a child run: "
+                    + plannerChild.denyReason());
+        }
+        events.toolCall(plannerChild, "plan_research", "research/plan");
+        plannerModel.clear();
+        plan = new PlannerAgent(plannerModel, settings.maxQuestions()).plan(company, role, focus);
+        drainTurns(plannerChild, plannerModel);
+        events.toolResult(plannerChild, "plan_research", plan.questions().size() + " questions");
+        events.childDone(plannerChild, true, "");
         if (plan.fallbackReason() != null) {
             progress.accept("  Using the built-in questions (" + plan.fallbackReason() + ").");
         }
@@ -88,7 +116,18 @@ public class ResearchSwarm {
         }
 
         progress.accept("Writer: turning " + facts.size() + " checked facts into notes...");
+        ControlPlaneEvents.Child writerChild = events.spawnChild("company-research-writer",
+                "writer", List.of("write_notes"), List.of());
+        if (!writerChild.allowed()) {
+            throw new IllegalStateException("writer could not spawn as a child run: "
+                    + writerChild.denyReason());
+        }
+        events.toolCall(writerChild, "write_notes", "notes/draft");
+        writerModel.clear();
         var notes = new WriterAgent(writerModel).write(company, role, facts);
+        drainTurns(writerChild, writerModel);
+        events.toolResult(writerChild, "write_notes", "notes drafted");
+        events.childDone(writerChild, true, "");
         if (notes.fallbackReason() != null) {
             progress.accept("  Listing the facts as found (" + notes.fallbackReason() + ").");
         }
@@ -101,7 +140,7 @@ public class ResearchSwarm {
         if (settings.parallel() <= 1) {
             for (ResearchQuestion q : questions) {
                 progress.accept("Search agent " + q.number() + ": " + q.topic() + "...");
-                results.add(report(agent.research(q)));
+                results.add(report(researchAsChild(agent, q)));
             }
             return results;
         }
@@ -109,7 +148,7 @@ public class ResearchSwarm {
         try {
             List<Future<QuestionResult>> futures = new ArrayList<>();
             for (ResearchQuestion q : questions) {
-                futures.add(pool.submit(() -> agent.research(q)));
+                futures.add(pool.submit(() -> researchAsChild(agent, q)));
             }
             progress.accept("Search agents: " + questions.size() + " at work, " + settings.parallel() + " at a time...");
             for (Future<QuestionResult> f : futures) {
@@ -123,6 +162,50 @@ public class ResearchSwarm {
             pool.shutdownNow();
         }
         return results;
+    }
+
+    /**
+     * One search question as a child run: spawn, search/fetch tool events,
+     * model turns from the recording wrapper, artifact claim for its facts,
+     * child_done. A denied spawn or an operator kill becomes a failed
+     * question result, exactly like a search failure — the swarm continues.
+     */
+    private QuestionResult researchAsChild(SearchAgent agent, ResearchQuestion q)
+            throws InterruptedException {
+        ControlPlaneEvents.Child child = events.spawnChild("company-research-search",
+                "search:" + q.number() + ":" + q.topic(),
+                List.of("search_web", "fetch_page", "report_facts"),
+                // Only request the search key when this process actually
+                // holds it (the plane injected it for the parent run).
+                System.getenv("BRAVE_API_KEY") == null ? List.of() : List.of("BRAVE_API_KEY"));
+        if (!child.allowed()) {
+            return new QuestionResult(q, List.of(), List.of(), List.of(), List.of(), "",
+                    "search child could not spawn: " + child.denyReason(), 0);
+        }
+        events.toolCall(child, "search_web", "web/search");
+        events.toolCall(child, "fetch_page", "web/pages");
+        searchModel.clear();
+        QuestionResult result = agent.research(q);
+        drainTurns(child, searchModel);
+        if (events.childKilled(child)) {
+            return new QuestionResult(q, result.sourcesRead(), result.problems(), List.of(),
+                    result.dropped(), result.thinking(),
+                    "killed by the operator; facts discarded", result.modelMillis());
+        }
+        events.claimArtifact(child, "facts:question-" + q.number());
+        events.toolResult(child, "search_web",
+                result.sourcesRead().size() + " pages, " + result.facts().size() + " facts");
+        events.childDone(child, result.error() == null,
+                result.error() == null ? "" : result.error());
+        return result;
+    }
+
+    private void drainTurns(ControlPlaneEvents.Child child, RecordingModel model) {
+        for (RecordingModel.Call call : model.drain()) {
+            events.turn(child, settings.model(), call.reply().totalTokens(),
+                    call.reply().promptTokens(), call.reply().completionTokens(),
+                    call.durationMs());
+        }
     }
 
     private QuestionResult report(QuestionResult r) {

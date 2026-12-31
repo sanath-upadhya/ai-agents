@@ -1,0 +1,29 @@
+# Child-only agent: researches one planner question (search + fetch + fact
+# extraction), spawned by company-research-swarm. No standalone command.
+id: company-research-search
+displayName: company-research-search
+description: Search agent gathering checked facts for one research question.
+shape: pipeline
+tier: 1
+enabled: true
+childOnly: true
+workingDirectory: company-research-swarm
+command: []
+envAllowlist: []
+secretEnv:
+  - BRAVE_API_KEY
+tools:
+  - name: search_web
+    risk: read
+    scope: "web/**"
+  - name: fetch_page
+    risk: read
+    scope: "web/**"
+  - name: report_facts
+    risk: write
+    scope: "facts/**"
+termination: ends when checked facts for its question are reported to the parent.
+limits:
+  maxTurns: 8
+  maxWallClockSeconds: 1800
+  maxToolCalls: 60

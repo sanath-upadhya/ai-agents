@@ -1,14 +1,64 @@
-# Stub entry: registered so the registry shows the whole repo, but not
-# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+# company-research-swarm is a fan-out + merge swarm: a planner splits the
+# research into questions, one search agent per question gathers checked
+# facts, a writer turns them into notes. M4: planner/search/writer jobs run
+# as child runs via the Tier-1 spawn protocol, attenuated grants, shared
+# tree budget (see README).
 id: company-research-swarm
 displayName: company-research-swarm
 description: Planner, search and writer agents research a company.
 shape: swarm
-tier: 0
-enabled: false
+tier: 1
+enabled: true
 workingDirectory: company-research-swarm
-command: []
-envAllowlist: []
-tools: []
-termination: Not launchable yet; declared here for registry completeness.
-limits: {}
+# {args} is replaced with the run's arguments, e.g.
+#   "Acme Corp" --role "backend engineer"
+command: ["mvn", "-q", "compile", "exec:java", "-Dexec.args={args}"]
+envAllowlist:
+  - OLLAMA_URL
+  - RESEARCH_MODEL
+  - RESEARCH_CONTEXT_TOKENS
+  - RESEARCH_THINK
+  - RESEARCH_TEMPERATURE
+  - RESEARCH_TOP_K
+  - RESEARCH_TOP_P
+  - RESEARCH_TIMEOUT_SECONDS
+  - RESEARCH_PARALLEL
+  - RESEARCH_MAX_QUESTIONS
+  - RESEARCH_RESULTS_PER_QUERY
+  - RESEARCH_PAGES_PER_QUESTION
+  - RESEARCH_CHARS_PER_PAGE
+  - RESEARCH_PAGE_TIMEOUT_SECONDS
+  - SEARCH_PROVIDER
+  - SEARXNG_URL
+  - BRAVE_API_URL
+  - OLLAMA_WEB_SEARCH_URL
+modelEnv: RESEARCH_MODEL
+# Search keys are injected per run only when the launch requests them; a
+# search child may request BRAVE_API_KEY only if the parent already holds it.
+secretEnv:
+  - BRAVE_API_KEY
+  - OLLAMA_API_KEY
+tools:
+  - name: plan_research
+    risk: read
+    scope: "research/plan"
+  - name: search_web
+    risk: read
+    scope: "web/**"
+  - name: fetch_page
+    risk: read
+    scope: "web/**"
+  - name: report_facts
+    risk: write
+    scope: "facts/**"
+  - name: write_notes
+    risk: write
+    scope: "notes/**"
+  - name: spawn_child
+    risk: write
+    scope: "runs/child"
+termination: planner questions are researched, facts are grounded and deduplicated, writer notes are saved; the run then exits.
+limits:
+  maxTurns: 120
+  maxWallClockSeconds: 5400
+  maxToolCalls: 400

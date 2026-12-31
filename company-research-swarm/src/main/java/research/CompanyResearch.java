@@ -1,5 +1,6 @@
 package research;
 
+import research.controlplane.ControlPlaneEvents;
 import research.llm.OllamaClient;
 import research.model.Research;
 import research.report.NotesFormatter;
@@ -93,7 +94,8 @@ public class CompanyResearch {
 
         OllamaClient model = new OllamaClient(settings, options.showThinking ? System.err::print : null);
         PageFetcher fetcher = new PageFetcher(settings.pageTimeoutSec(), settings.allowPrivateHosts());
-        ResearchSwarm swarm = new ResearchSwarm(settings, model, search, fetcher, System.err::println);
+        ControlPlaneEvents events = ControlPlaneEvents.fromEnv();
+        ResearchSwarm swarm = new ResearchSwarm(settings, model, search, fetcher, System.err::println, events);
 
         System.err.println("Researching " + options.company + " with " + settings.model() + " and " + search.name()
                 + " search. Everything the model reads stays on this Mac; only search queries and page requests go out.");
@@ -101,8 +103,15 @@ public class CompanyResearch {
 
         String notes = NotesFormatter.format(research);
         System.out.println(notes);
-        Path saved = save(research, notes);
-        System.err.println("Saved the notes to " + saved + " and the research log next to them.");
+        String base = slug(research.company()) + "_" + research.date();
+        if (events.claimArtifact(null, "notes/" + base + ".md")) {
+            Path saved = save(research, notes);
+            System.err.println("Saved the notes to " + saved + " and the research log next to them.");
+        } else {
+            System.err.println("Not saving: notes/" + base
+                    + ".md is already owned by another run in this tree.");
+        }
+        events.done("research complete");
     }
 
     /** A quick look before starting, so a run doesn't search the web for nothing. */

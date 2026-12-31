@@ -122,7 +122,9 @@ async function loadRuns() {
   for (const run of runs) {
     const row = document.createElement('tr');
     const usage = run.usage ? run.usage.turns + '/' + run.usage.tokens + '/' + run.usage.toolCalls : '';
-    row.append(cell(run.createdAt), cell(run.agentId), cell(run.state), cell(usage), cell(run.exitCode));
+    const label = (run.depth ? '↳ '.repeat(run.depth) : '') + run.agentId
+      + (run.role ? ' (' + run.role + ')' : '');
+    row.append(cell(run.createdAt), cell(label), cell(run.state), cell(usage), cell(run.exitCode));
     const actions = document.createElement('td');
     const watch = document.createElement('button');
     watch.textContent = 'Log';
@@ -204,6 +206,7 @@ async function loadDetail(runId) {
   const run = await (await fetch('/api/runs/' + runId)).json();
   const audit = await (await fetch('/api/runs/' + runId + '/audit')).json();
   const trace = await (await fetch('/api/runs/' + runId + '/trace')).json();
+  const tree = await (await fetch('/api/runs/' + runId + '/tree')).json();
   const lines = [
     'run ' + run.id,
     'principal ' + run.principal + '  initiatedBy ' + run.initiatedBy + '  state ' + run.state,
@@ -211,8 +214,19 @@ async function loadDetail(runId) {
     'budget ' + JSON.stringify(run.budget),
     'usage ' + JSON.stringify(run.usage),
     '',
-    'trace timeline (one trace per run):'
+    'run tree (combined usage = own + descendants; USD is 0 for local Ollama):'
   ];
+  const treeLines = (node, indent) => {
+    const r = node.run;
+    lines.push(indent + r.agentId + (r.role ? ' (' + r.role + ')' : '') + ' ' + r.state
+      + ' own=' + JSON.stringify(r.usage) + ' tree=' + JSON.stringify(node.treeUsage));
+    for (const child of node.children || []) treeLines(child, indent + '  ↳ ');
+  };
+  treeLines(tree, '  ');
+  for (const claim of tree.artifacts || []) {
+    lines.push('  artifact ' + claim.artifact + ' owned by run ' + claim.ownerRunId);
+  }
+  lines.push('', 'trace timeline (one trace per run):');
   const traceStart = trace.length ? Date.parse(trace[0].startAt) : 0;
   for (const span of trace) {
     const offset = ((Date.parse(span.startAt) - traceStart) / 1000).toFixed(2);
