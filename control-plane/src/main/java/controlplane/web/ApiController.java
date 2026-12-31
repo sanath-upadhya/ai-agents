@@ -108,6 +108,26 @@ public final class ApiController {
         return runManager.tree(id);
     }
 
+    /**
+     * M5 public replay bundle: scrubbed, self-contained JSON for the
+     * read-only website page. Finished runs only; export fails closed if
+     * the scrub-check finds anything leak-shaped. {@code ?sample=true}
+     * labels demo data as sample in the bundle itself.
+     */
+    @GetMapping(value = "/runs/{id}/replay", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<String> replay(
+            @PathVariable("id") String id,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    value = "sample", defaultValue = "false") boolean sample,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    value = "label", required = false) String label) {
+        String json = runManager.replayBundle(id, sample, label);
+        return ResponseEntity.ok()
+                .header("Content-Disposition",
+                        "attachment; filename=\"replay-" + id + ".json\"")
+                .body(json);
+    }
+
     /** Claim an artifact for a run inside its tree (single-owner rule). */
     @PostMapping("/runs/{id}/artifacts")
     public ResponseEntity<?> claimArtifact(@PathVariable("id") String id,

@@ -1,0 +1,414 @@
+{
+  "schemaVersion" : 1,
+  "kind" : "agent-control-plane-replay",
+  "sample" : true,
+  "label" : "Sample replay — demo data, not a real run",
+  "exportedAt" : "2026-12-31T16:00:00Z",
+  "run" : {
+    "ref" : "run-1",
+    "agentId" : "pr-review-swarm",
+    "displayName" : "PR review swarm",
+    "shape" : "swarm",
+    "depth" : 0,
+    "state" : "SUCCEEDED",
+    "exitCode" : 0,
+    "startOffsetMs" : 0,
+    "durationMs" : 330000,
+    "grants" : [ "review_diff:diff/**", "report_findings:findings/**" ],
+    "budget" : {
+      "maxTurns" : 30,
+      "maxWallClockSeconds" : 900,
+      "maxTokens" : 200000,
+      "maxToolCalls" : 100
+    },
+    "usage" : {
+      "turns" : 0,
+      "tokens" : 0,
+      "toolCalls" : 0,
+      "estimatedUsd" : 0.0
+    },
+    "treeUsage" : {
+      "turns" : 5,
+      "tokens" : 108800,
+      "toolCalls" : 9,
+      "estimatedUsd" : 0.0
+    },
+    "spans" : [ {
+      "name" : "run pr-review-swarm",
+      "kind" : "INTERNAL",
+      "status" : "OK",
+      "startOffsetMs" : 0,
+      "durationMs" : 330000,
+      "attributes" : {
+        "agent.shape" : "swarm",
+        "agent.id" : "pr-review-swarm"
+      }
+    }, {
+      "name" : "policy admission",
+      "kind" : "INTERNAL",
+      "status" : "OK",
+      "parentIndex" : 0,
+      "startOffsetMs" : 1000,
+      "durationMs" : 0,
+      "attributes" : {
+        "policy.decision" : "ALLOW"
+      }
+    } ],
+    "approvals" : [ {
+      "action" : "post_comment",
+      "summary" : "Post the merged review as a PR comment",
+      "details" : "5 findings kept by the lead",
+      "status" : "APPROVED",
+      "requestedOffsetMs" : 316000,
+      "waitMs" : 12000,
+      "decisionReason" : "looks right"
+    } ],
+    "events" : [ {
+      "type" : "run.admitted",
+      "actor" : "operator",
+      "offsetMs" : 1000,
+      "payload" : {
+        "policy.decision" : "ALLOW"
+      }
+    }, {
+      "type" : "approval.requested",
+      "actor" : "agent:pr-review-swarm",
+      "offsetMs" : 316000,
+      "payload" : {
+        "approval.action" : "post_comment"
+      }
+    }, {
+      "type" : "run.finished",
+      "actor" : "agent:pr-review-swarm",
+      "offsetMs" : 329000,
+      "payload" : {
+        "run.state" : "SUCCEEDED"
+      }
+    } ],
+    "children" : [ {
+      "ref" : "run-2",
+      "agentId" : "pr-review-specialist",
+      "displayName" : "PR review specialist",
+      "shape" : "pipeline",
+      "role" : "security",
+      "depth" : 1,
+      "state" : "SUCCEEDED",
+      "exitCode" : 0,
+      "startOffsetMs" : 5000,
+      "durationMs" : 120000,
+      "grants" : [ "review_diff:diff/**", "report_findings:findings/**" ],
+      "budget" : {
+        "maxTurns" : 30,
+        "maxWallClockSeconds" : 900,
+        "maxTokens" : 200000,
+        "maxToolCalls" : 100
+      },
+      "usage" : {
+        "turns" : 1,
+        "tokens" : 18000,
+        "toolCalls" : 2,
+        "estimatedUsd" : 0.0
+      },
+      "treeUsage" : {
+        "turns" : 1,
+        "tokens" : 18000,
+        "toolCalls" : 2,
+        "estimatedUsd" : 0.0
+      },
+      "spans" : [ {
+        "name" : "run pr-review-specialist",
+        "kind" : "INTERNAL",
+        "status" : "OK",
+        "startOffsetMs" : 5000,
+        "durationMs" : 120000,
+        "attributes" : {
+          "agent.shape" : "pipeline",
+          "agent.id" : "pr-review-specialist"
+        }
+      }, {
+        "name" : "chat qwen3.8:27b",
+        "kind" : "CLIENT",
+        "status" : "OK",
+        "parentIndex" : 0,
+        "startOffsetMs" : 8000,
+        "durationMs" : 112000,
+        "attributes" : {
+          "gen_ai.request.model" : "qwen3.8:27b",
+          "gen_ai.system" : "ollama",
+          "gen_ai.usage.output_tokens" : 900,
+          "gen_ai.usage.input_tokens" : 17100,
+          "gen_ai.usage.total_tokens" : 18000
+        }
+      } ],
+      "approvals" : [ ],
+      "events" : [ {
+        "type" : "run.spawned",
+        "actor" : "agent:pr-review-swarm",
+        "offsetMs" : 6000,
+        "payload" : {
+          "child.role" : "security",
+          "policy.decision" : "ALLOW"
+        }
+      } ],
+      "children" : [ ]
+    }, {
+      "ref" : "run-3",
+      "agentId" : "pr-review-specialist",
+      "displayName" : "PR review specialist",
+      "shape" : "pipeline",
+      "role" : "performance",
+      "depth" : 1,
+      "state" : "SUCCEEDED",
+      "exitCode" : 0,
+      "startOffsetMs" : 8000,
+      "durationMs" : 155000,
+      "grants" : [ "review_diff:diff/**", "report_findings:findings/**" ],
+      "budget" : {
+        "maxTurns" : 30,
+        "maxWallClockSeconds" : 900,
+        "maxTokens" : 200000,
+        "maxToolCalls" : 100
+      },
+      "usage" : {
+        "turns" : 1,
+        "tokens" : 22500,
+        "toolCalls" : 2,
+        "estimatedUsd" : 0.0
+      },
+      "treeUsage" : {
+        "turns" : 1,
+        "tokens" : 22500,
+        "toolCalls" : 2,
+        "estimatedUsd" : 0.0
+      },
+      "spans" : [ {
+        "name" : "run pr-review-specialist",
+        "kind" : "INTERNAL",
+        "status" : "OK",
+        "startOffsetMs" : 8000,
+        "durationMs" : 155000,
+        "attributes" : {
+          "agent.shape" : "pipeline",
+          "agent.id" : "pr-review-specialist"
+        }
+      }, {
+        "name" : "chat qwen3.8:27b",
+        "kind" : "CLIENT",
+        "status" : "OK",
+        "parentIndex" : 0,
+        "startOffsetMs" : 11000,
+        "durationMs" : 147000,
+        "attributes" : {
+          "gen_ai.request.model" : "qwen3.8:27b",
+          "gen_ai.system" : "ollama",
+          "gen_ai.usage.output_tokens" : 900,
+          "gen_ai.usage.input_tokens" : 21600,
+          "gen_ai.usage.total_tokens" : 22500
+        }
+      } ],
+      "approvals" : [ ],
+      "events" : [ {
+        "type" : "run.spawned",
+        "actor" : "agent:pr-review-swarm",
+        "offsetMs" : 9000,
+        "payload" : {
+          "child.role" : "performance",
+          "policy.decision" : "ALLOW"
+        }
+      } ],
+      "children" : [ ]
+    }, {
+      "ref" : "run-4",
+      "agentId" : "pr-review-specialist",
+      "displayName" : "PR review specialist",
+      "shape" : "pipeline",
+      "role" : "test coverage",
+      "depth" : 1,
+      "state" : "SUCCEEDED",
+      "exitCode" : 0,
+      "startOffsetMs" : 11000,
+      "durationMs" : 190000,
+      "grants" : [ "review_diff:diff/**", "report_findings:findings/**" ],
+      "budget" : {
+        "maxTurns" : 30,
+        "maxWallClockSeconds" : 900,
+        "maxTokens" : 200000,
+        "maxToolCalls" : 100
+      },
+      "usage" : {
+        "turns" : 1,
+        "tokens" : 27000,
+        "toolCalls" : 2,
+        "estimatedUsd" : 0.0
+      },
+      "treeUsage" : {
+        "turns" : 1,
+        "tokens" : 27000,
+        "toolCalls" : 2,
+        "estimatedUsd" : 0.0
+      },
+      "spans" : [ {
+        "name" : "run pr-review-specialist",
+        "kind" : "INTERNAL",
+        "status" : "OK",
+        "startOffsetMs" : 11000,
+        "durationMs" : 190000,
+        "attributes" : {
+          "agent.shape" : "pipeline",
+          "agent.id" : "pr-review-specialist"
+        }
+      }, {
+        "name" : "chat qwen3.8:27b",
+        "kind" : "CLIENT",
+        "status" : "OK",
+        "parentIndex" : 0,
+        "startOffsetMs" : 14000,
+        "durationMs" : 182000,
+        "attributes" : {
+          "gen_ai.request.model" : "qwen3.8:27b",
+          "gen_ai.system" : "ollama",
+          "gen_ai.usage.output_tokens" : 900,
+          "gen_ai.usage.input_tokens" : 26100,
+          "gen_ai.usage.total_tokens" : 27000
+        }
+      } ],
+      "approvals" : [ ],
+      "events" : [ {
+        "type" : "run.spawned",
+        "actor" : "agent:pr-review-swarm",
+        "offsetMs" : 12000,
+        "payload" : {
+          "child.role" : "test coverage",
+          "policy.decision" : "ALLOW"
+        }
+      } ],
+      "children" : [ ]
+    }, {
+      "ref" : "run-5",
+      "agentId" : "pr-review-specialist",
+      "displayName" : "PR review specialist",
+      "shape" : "pipeline",
+      "role" : "correctness",
+      "depth" : 1,
+      "state" : "SUCCEEDED",
+      "exitCode" : 0,
+      "startOffsetMs" : 14000,
+      "durationMs" : 225000,
+      "grants" : [ "review_diff:diff/**", "report_findings:findings/**" ],
+      "budget" : {
+        "maxTurns" : 30,
+        "maxWallClockSeconds" : 900,
+        "maxTokens" : 200000,
+        "maxToolCalls" : 100
+      },
+      "usage" : {
+        "turns" : 1,
+        "tokens" : 31500,
+        "toolCalls" : 2,
+        "estimatedUsd" : 0.0
+      },
+      "treeUsage" : {
+        "turns" : 1,
+        "tokens" : 31500,
+        "toolCalls" : 2,
+        "estimatedUsd" : 0.0
+      },
+      "spans" : [ {
+        "name" : "run pr-review-specialist",
+        "kind" : "INTERNAL",
+        "status" : "OK",
+        "startOffsetMs" : 14000,
+        "durationMs" : 225000,
+        "attributes" : {
+          "agent.shape" : "pipeline",
+          "agent.id" : "pr-review-specialist"
+        }
+      }, {
+        "name" : "chat qwen3.8:27b",
+        "kind" : "CLIENT",
+        "status" : "OK",
+        "parentIndex" : 0,
+        "startOffsetMs" : 17000,
+        "durationMs" : 217000,
+        "attributes" : {
+          "gen_ai.request.model" : "qwen3.8:27b",
+          "gen_ai.system" : "ollama",
+          "gen_ai.usage.output_tokens" : 900,
+          "gen_ai.usage.input_tokens" : 30600,
+          "gen_ai.usage.total_tokens" : 31500
+        }
+      } ],
+      "approvals" : [ ],
+      "events" : [ {
+        "type" : "run.spawned",
+        "actor" : "agent:pr-review-swarm",
+        "offsetMs" : 15000,
+        "payload" : {
+          "child.role" : "correctness",
+          "policy.decision" : "ALLOW"
+        }
+      } ],
+      "children" : [ ]
+    }, {
+      "ref" : "run-6",
+      "agentId" : "pr-review-lead",
+      "displayName" : "PR review lead",
+      "shape" : "pipeline",
+      "role" : "lead",
+      "depth" : 1,
+      "state" : "SUCCEEDED",
+      "exitCode" : 0,
+      "startOffsetMs" : 260000,
+      "durationMs" : 55000,
+      "grants" : [ "review_diff:diff/**", "report_findings:findings/**" ],
+      "budget" : {
+        "maxTurns" : 30,
+        "maxWallClockSeconds" : 900,
+        "maxTokens" : 200000,
+        "maxToolCalls" : 100
+      },
+      "usage" : {
+        "turns" : 1,
+        "tokens" : 9800,
+        "toolCalls" : 1,
+        "estimatedUsd" : 0.0
+      },
+      "treeUsage" : {
+        "turns" : 1,
+        "tokens" : 9800,
+        "toolCalls" : 1,
+        "estimatedUsd" : 0.0
+      },
+      "spans" : [ {
+        "name" : "chat qwen3.8:27b",
+        "kind" : "CLIENT",
+        "status" : "OK",
+        "startOffsetMs" : 262000,
+        "durationMs" : 51000,
+        "attributes" : {
+          "gen_ai.request.model" : "qwen3.8:27b",
+          "gen_ai.system" : "ollama",
+          "gen_ai.usage.total_tokens" : 9800
+        }
+      } ],
+      "approvals" : [ ],
+      "events" : [ ],
+      "children" : [ ]
+    } ]
+  },
+  "artifacts" : [ {
+    "artifact" : "review.md",
+    "ownerRef" : "run-6"
+  } ],
+  "totals" : {
+    "turns" : 5,
+    "tokens" : 108800,
+    "toolCalls" : 9,
+    "estimatedUsd" : 0.0
+  },
+  "scrub" : {
+    "version" : 1,
+    "excluded" : [ "command argv", "working directory", "log path and raw log text", "raw prompts", "secret names and values", "operator identity", "run/span/trace ids" ],
+    "checks" : [ "secret-shaped tokens", "email addresses", "IP addresses", "home and absolute local paths", "authorization headers" ]
+  }
+}
