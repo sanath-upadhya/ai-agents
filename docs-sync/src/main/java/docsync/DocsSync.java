@@ -211,7 +211,7 @@ public final class DocsSync {
         });
 
         List<String> changedFiles = changes.files().stream().map(FileDiff::path).toList();
-        Fixer fixer = new Fixer(model, analysis, changes.baseLabel(), changedFiles, out::println);
+        Fixer fixer = new Fixer(model, analysis, changes.baseLabel(), changedFiles, out::println, settings.model());
         List<Outcome> outcomes = fixer.run(found.toCheck(), text);
         if (o.showThinking()) {
             for (Outcome oc : outcomes) {

@@ -15,14 +15,16 @@ It wraps two agents that prove both shapes in this repo:
   decides where to look and whether a fix is safe, and the model has no tools.
   The registry labels it `pipeline`, because that is what it is.
 
-The other nine modules are registered as disabled stubs, so the registry
-shows the whole repo. Traces and eval gates are M3, multiagent orchestration
-M4, a read-only public replay M5. Nothing here is a chatbot, a new agent
-framework, or a hosted service: agents keep their own loops and pipelines,
-and the plane wraps them as subprocesses.
+The other eight modules are registered as disabled stubs, so the registry
+shows the whole repo; [model-eval](../model-eval/) is enabled as the eval
+suite. Multiagent orchestration is M4, a read-only public replay M5.
+Nothing here is a chatbot, a new agent framework, or a hosted service:
+agents keep their own loops and pipelines, and the plane wraps them as
+subprocesses.
 
-Milestones: M1 registry + durable run state. **M2 (this) policy, identity,
-approvals, budgets, scoped secrets, hash-chained audit, Tier-1 events.**
+Milestones: M1 registry + durable run state. M2 policy, identity,
+approvals, budgets, scoped secrets, hash-chained audit, Tier-1 events.
+**M3 (this) traces, metrics, and the model-eval gate.**
 
 ## Run it
 
@@ -36,7 +38,8 @@ mvn -q spring-boot:run      # UI and API on http://127.0.0.1:8090
 
 Then open <http://127.0.0.1:8090>: the registry, a launch form, the
 approval queue, the run list with live usage, a run detail view (grants,
-budget, usage, audit trail), and a live log tail per run.
+budget, usage, trace timeline, audit trail), metrics, the eval gate, and a
+live log tail per run.
 
 ```sh
 # docs-sync on its built-in sample (needs Ollama running, like docs-sync itself).
@@ -59,6 +62,8 @@ curl -s http://127.0.0.1:8090/api/runs                      # recent runs, newes
 curl -s http://127.0.0.1:8090/api/runs/<id>                 # one run: grants, budget, usage
 curl -s http://127.0.0.1:8090/api/runs/<id>/audit           # its hash-chained audit trail
 curl -s http://127.0.0.1:8090/api/audit/verify              # recompute the whole chain
+curl -s http://127.0.0.1:8090/api/runs/<id>/trace           # trace timeline spans, redacted
+curl -s http://127.0.0.1:8090/api/metrics                   # success/tokens/cost/wait/denial rates
 curl -s http://127.0.0.1:8090/api/runs/<id>/log             # captured stdout/stderr, redacted
 curl -s -X POST http://127.0.0.1:8090/api/runs/<id>/kill
 # Live tail: GET /api/runs/<id>/log/stream (server-sent events)
@@ -75,7 +80,7 @@ curl -s -X POST http://127.0.0.1:8090/api/runs \
 ```
 
 State lives in `control-plane/data/` (SQLite plus one directory per run) and
-survives restarts; an M1 database migrates in place. If the control plane
+survives restarts; an M1/M2 database migrates in place. If the control plane
 dies mid-run, the next start recovers the orphaned run as `FAILED` with the
 reason recorded. Delete `data/` to start clean.
 
@@ -124,7 +129,7 @@ adapter (a small `ControlPlaneEvents` class in each wrapped module) then
 emits one JSON object per stdout line, prefixed `CP_EVENT `:
 
 ```json
-CP_EVENT {"type":"turn","turns":1,"tokens":1234}
+CP_EVENT {"type":"turn","turns":1,"tokens":1234,"model":"qwen3.8:27b","promptTokens":1000,"completionTokens":234,"durationMs":4200}
 CP_EVENT {"type":"tool_call","tool":"read_file","scope":"src/Main.java"}
 CP_EVENT {"type":"tool_result","tool":"read_file","outcome":"42 lines"}
 CP_EVENT {"type":"needs_approval","approvalId":"…","action":"apply_edits","summary":"…","details":"…"}
@@ -166,6 +171,82 @@ its predecessor, so editing history breaks the chain —
 `GET /api/audit/verify` recomputes it, and a test proves tampering is
 detected.
 
+## Traces and metrics
+
+Every run is one trace in an embedded SQLite span store, rendered as a
+timeline in the run detail view (`GET /api/runs/<id>/trace`). Spans cover
+admission/policy, model turns (CLIENT spans with GenAI semantic-convention
+attributes: `gen_ai.request.model`, input/output/total tokens, adapter-
+reported latency), tool calls (with the policy decision), approvals (with
+wait time and decision), budget breaches, and the run root. Attributes go
+through the same redaction as logs and audit; raw prompts are never
+recorded.
+
+The span model is OpenTelemetry-shaped (trace/span/parent ids, kind,
+status, attributes) but the plane does not depend on the OTel SDK: for a
+localhost tool with an embedded store, the SDK plus exporter would be its
+heaviest dependency and the timeline is read from SQLite either way.
+Export is available when you want it: set
+`CONTROL_PLANE_OTLP_ENDPOINT=http://127.0.0.1:4318/v1/traces` (a local
+collector, Jaeger or Grafana Alloy) and each finished run's spans are
+POSTed as OTLP/JSON, best-effort. Unset — the default — traces never leave
+the machine. No collector, Grafana or Jaeger is required to use the plane.
+
+`GET /api/metrics` (and the Metrics table in the UI) aggregates the durable
+records per agent and overall: run success rate, tokens/run, cost/run
+(honestly $0 for local Ollama), average duration, approval wait, and tool
+denial rate from the audit log. A rate with no denominator is null, not an
+invented number.
+
+## Eval gate
+
+[model-eval](../model-eval/) — 13 planted-bug PR cases scored against a
+model, primary score F1 — is the regression gate per agent/model version:
+
+```sh
+# Launch an eval (needs Ollama with the model pulled; --runs 3 for numbers
+# worth trusting takes a while — see model-eval's README for estimates).
+curl -s -X POST http://127.0.0.1:8090/api/evals/launch \
+  -H 'Content-Type: application/json' \
+  -d '{"agentId":"test-writer","model":"qwen3.8:27b","runsPerCase":3}'
+
+curl -s http://127.0.0.1:8090/api/evals                 # scores, delta, gate
+curl -s -X POST http://127.0.0.1:8090/api/evals/<id>/promote \
+  -H 'Content-Type: application/json' -d '{}'
+curl -s http://127.0.0.1:8090/api/evals/approved        # approved default per agent
+```
+
+The plane launches model-eval through the normal run machinery and ingests
+its `results.json` when the run finishes. Existing standalone results can
+be imported (`POST /api/evals/import` with a `resultsPath` inside the repo
+or data dir), and scores can be recorded directly
+(`POST /api/evals/record`); the source — `launch`, `import` or `manual` —
+is stored and shown, never disguised.
+
+Each finished eval gets a delta against a baseline (the eval that earned
+the agent's approved model, else the previous finished eval) and a gate:
+F1 dropping more than `CONTROL_PLANE_EVAL_MAX_F1_DROP` (default 0.05) is
+**BLOCKED**, a smaller drop **WARN**, otherwise **PASS**; no baseline is
+PASS with the reason recorded. Honest label: the suite measures pr-review
+skill (pr-reviewer's exact prompt), so gating test-writer/docs-sync on it
+is a proxy for general model quality, not a direct measure of those agents.
+
+**Promote** means the model becomes that agent's approved default in
+registry state: on future launches the plane sets the manifest's
+`modelEnv` (`TEST_WRITER_MODEL` / `DOCS_SYNC_MODEL`) to it, unless your
+environment already sets that variable — operator env always wins. A
+BLOCKED eval can only be promoted with `{"force":true,"reason":"…"}`;
+either way the decision lands in the hash-chained audit log. There is no
+public deployment to promote to; this is a local system.
+
+**Trace → eval case:** `POST /api/runs/<id>/promote-to-eval-case` (or the
+button in run detail) stores a scrubbed draft case and exports
+`data/eval-cases/<id>/{case.json,diff.patch,trace.json}` in model-eval's
+case format. A trace carries no diff and no answer key, so `expected`
+starts empty and `diff.patch` is a TODO: add both by hand, then copy the
+folder into `model-eval/cases/`. Until then it is a recorded regression
+candidate, not a runnable case.
+
 ## How it works
 
 | Piece | What it does |
@@ -175,8 +256,11 @@ detected.
 | `PolicyEngine` | Admission, tool-call/egress policy, budget-breach checks. Default-deny. |
 | `RunManager` | Admission, state machine, Tier-1 event ingestion, approval queue, budget monitor, kill switch, redaction. |
 | `ProcessRunner` | Subprocess wrapper: scoped environment, line-streamed output, kill the whole tree (SIGTERM, grace, SIGKILL). |
-| `RunStore` | Runs, approvals and the audit chain in SQLite through plain JDBC; orphan recovery; M1 databases migrate in place. |
-| `ApiController` + static UI | Agents, runs, approvals, audit, log and SSE log tail on localhost. |
+| `RunStore` | Runs, approvals and the audit chain in SQLite through plain JDBC; orphan recovery; M1/M2 databases migrate in place. |
+| `ObservabilityStore` | Trace spans, eval runs, approved models and promoted eval cases in the same SQLite file. |
+| `EvalService` | Eval launch/import/record, delta + gate, promotion, trace-to-case export. |
+| `OtlpExporter` | Optional OTLP/JSON export; disabled unless an endpoint is configured. |
+| `ApiController` + static UI | Agents, runs, approvals, audit, trace, metrics, evals, log and SSE log tail on localhost. |
 
 Run states: `QUEUED → RUNNING → (WAITING_APPROVAL ⇄ RUNNING) →
 SUCCEEDED | FAILED | KILLED | BUDGET_EXCEEDED`. Every transition is

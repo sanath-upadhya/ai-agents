@@ -22,6 +22,9 @@ envAllowlist:
   - DOCS_SYNC_MODEL
   - DOCS_SYNC_MAX_CANDIDATES
   - DOCS_SYNC_MAX_EVIDENCE_CHARS
+# Env var the agent reads its model from; a promoted (eval-gated) model is
+# injected here unless the operator's environment already sets it.
+modelEnv: DOCS_SYNC_MODEL
 secretEnv: []
 # Grants for the pipeline stages. The model has no tools; these bound what
 # the program may do. Applying edits pauses for operator approval.

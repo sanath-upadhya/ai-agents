@@ -28,26 +28,35 @@ public class Fixer {
     private final List<String> changedFiles;
     private final Consumer<String> log;
     private final ControlPlaneEvents events;
+    private final String modelName;
 
     public Fixer(ChatModel model, ChangeAnalysis analysis, String compared, List<String> changedFiles, Consumer<String> log) {
-        this(model, analysis, compared, changedFiles, log, ControlPlaneEvents.fromEnv());
+        this(model, analysis, compared, changedFiles, log, ControlPlaneEvents.fromEnv(), null);
+    }
+
+    public Fixer(ChatModel model, ChangeAnalysis analysis, String compared, List<String> changedFiles,
+                 Consumer<String> log, String modelName) {
+        this(model, analysis, compared, changedFiles, log, ControlPlaneEvents.fromEnv(), modelName);
     }
 
     Fixer(ChatModel model, ChangeAnalysis analysis, String compared, List<String> changedFiles,
-          Consumer<String> log, ControlPlaneEvents events) {
+          Consumer<String> log, ControlPlaneEvents events, String modelName) {
         this.model = model;
         this.analysis = analysis;
         this.compared = compared;
         this.changedFiles = List.copyOf(changedFiles);
         this.log = log;
         this.events = events;
+        this.modelName = modelName;
     }
 
     /** Ask the model, metering the turn and its real token usage for the control plane. */
     private ModelReply ask(String system, String user) throws IOException, InterruptedException {
         events.toolCall("check_candidate", null);
+        long started = System.nanoTime();
         ModelReply reply = model.ask(system, user);
-        events.turn(reply.totalTokens());
+        events.turn(modelName, reply.totalTokens(), reply.promptTokens(), reply.completionTokens(),
+                (System.nanoTime() - started) / 1_000_000);
         return reply;
     }
 

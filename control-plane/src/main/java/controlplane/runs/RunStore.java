@@ -347,6 +347,26 @@ public final class RunStore implements AutoCloseable {
         }
     }
 
+    /** Tool policy decisions per agent from the audit log: agentId -> [allowed, denied]. */
+    public synchronized java.util.Map<String, long[]> toolDecisionsByAgent() {
+        String sql = """
+                SELECT r.agent_id AS agent, a.type AS type, COUNT(*) AS n
+                FROM audit_log a JOIN runs r ON r.id = a.run_id
+                WHERE a.type IN ('tool.allowed', 'tool.denied')
+                GROUP BY r.agent_id, a.type""";
+        java.util.Map<String, long[]> out = new java.util.HashMap<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                long[] counts = out.computeIfAbsent(rs.getString("agent"), k -> new long[]{0, 0});
+                counts["tool.denied".equals(rs.getString("type")) ? 1 : 0] = rs.getLong("n");
+            }
+            return out;
+        } catch (SQLException e) {
+            throw new IllegalStateException("cannot count tool decisions", e);
+        }
+    }
+
     /** Recompute the whole chain. Any edited, deleted or reordered row fails. */
     public synchronized boolean verifyAuditChain() {
         try (PreparedStatement ps = connection.prepareStatement("SELECT * FROM audit_log ORDER BY seq ASC")) {

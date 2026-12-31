@@ -2,6 +2,10 @@ package controlplane.runs;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import controlplane.observability.Metrics;
+import controlplane.observability.ObservabilityStore;
+import controlplane.observability.OtlpExporter;
+import controlplane.observability.Span;
 import controlplane.policy.PolicyEngine;
 import controlplane.policy.Redactor;
 import controlplane.registry.AgentManifest;
@@ -81,6 +85,15 @@ public final class RunManager implements AutoCloseable {
     private final Map<String, List<String>> runSecrets = new ConcurrentHashMap<>();
     /** Environment source, replaceable in tests so planted secrets stay planted. */
     private final java.util.function.Function<String, String> envSource;
+    private final ObservabilityStore observability;
+    private final OtlpExporter otlp;
+    private final boolean ownsObservability;
+    /** Open root span per run, and open tool/approval spans awaiting their end event. */
+    private final Map<String, Span> rootSpans = new ConcurrentHashMap<>();
+    private final Map<String, java.util.Deque<Span>> toolSpans = new ConcurrentHashMap<>();
+    private final Map<String, Span> approvalSpans = new ConcurrentHashMap<>();
+    private final Map<String, java.util.concurrent.atomic.AtomicInteger> turnCounts = new ConcurrentHashMap<>();
+    private final List<java.util.function.Consumer<Run>> finishListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public RunManager(Map<String, AgentManifest> registry, RunStore store,
                       Path repoRoot, Path dataDir) {
@@ -92,9 +105,29 @@ public final class RunManager implements AutoCloseable {
                 }), System::getenv);
     }
 
-    RunManager(Map<String, AgentManifest> registry, RunStore store, Path repoRoot, Path dataDir,
-               ProcessRunner processRunner, ExecutorService executor,
-               java.util.function.Function<String, String> envSource) {
+    /** Test seam: fake process runner / environment (planted secrets stay planted). */
+    public RunManager(Map<String, AgentManifest> registry, RunStore store, Path repoRoot, Path dataDir,
+                      ProcessRunner processRunner, ExecutorService executor,
+                      java.util.function.Function<String, String> envSource) {
+        this(registry, store, repoRoot, dataDir, processRunner, executor, envSource,
+                new ObservabilityStore(dataDir.toAbsolutePath().normalize().resolve("control-plane.db")),
+                new OtlpExporter(null), true);
+    }
+
+    public RunManager(Map<String, AgentManifest> registry, RunStore store, Path repoRoot, Path dataDir,
+                      ObservabilityStore observability, OtlpExporter otlp) {
+        this(registry, store, repoRoot, dataDir, new ProcessRunner(),
+                Executors.newCachedThreadPool(runnable -> {
+                    Thread thread = new Thread(runnable, "control-plane-run");
+                    thread.setDaemon(true);
+                    return thread;
+                }), System::getenv, observability, otlp, false);
+    }
+
+    private RunManager(Map<String, AgentManifest> registry, RunStore store, Path repoRoot, Path dataDir,
+                       ProcessRunner processRunner, ExecutorService executor,
+                       java.util.function.Function<String, String> envSource,
+                       ObservabilityStore observability, OtlpExporter otlp, boolean ownsObservability) {
         this.registry = registry;
         this.store = store;
         this.repoRoot = repoRoot.toAbsolutePath().normalize();
@@ -102,11 +135,35 @@ public final class RunManager implements AutoCloseable {
         this.processRunner = processRunner;
         this.executor = executor;
         this.envSource = envSource;
+        this.observability = observability;
+        this.otlp = otlp;
+        this.ownsObservability = ownsObservability;
+    }
+
+    public ObservabilityStore observability() {
+        return observability;
+    }
+
+    /** Called with the terminal run record after every finish (eval ingestion hooks here). */
+    public void addFinishListener(java.util.function.Consumer<Run> listener) {
+        finishListeners.add(listener);
+    }
+
+    /** The run's trace: one trace per run, spans oldest first. */
+    public List<Span> trace(String runId) {
+        return observability.spansForRun(runId);
+    }
+
+    /** Metrics over all stored runs, approvals and audited tool decisions. */
+    public Metrics metrics() {
+        return Metrics.compute(store.list(Integer.MAX_VALUE),
+                store.listApprovals(null, Integer.MAX_VALUE), store.toolDecisionsByAgent());
     }
 
     /** Recover runs a previous process left active. Call once at startup. */
     public int recoverOrphans() {
         int recovered = store.recoverOrphans(Instant.now());
+        observability.closeOpenSpans(Instant.now(), "orphaned");
         if (recovered > 0) {
             store.appendAudit(null, "control-plane", "runs.orphans_recovered",
                     "{\"count\":" + recovered + "}");
@@ -209,6 +266,7 @@ public final class RunManager implements AutoCloseable {
                 }
             }
             runSecrets.put(id, List.copyOf(secretValues));
+            startTrace(manifest, queued, admission, secretNames);
             executor.submit(() -> execute(manifest, queued, admission.grantedTools(), secretNames));
             return queued;
         } catch (RuntimeException e) {
@@ -246,6 +304,15 @@ public final class RunManager implements AutoCloseable {
         } catch (IOException e) {
             throw new UncheckedIOException("cannot hand approval decision to run " + decided.runId(), e);
         }
+        Span approvalSpan = approvalSpans.remove(approvalId);
+        if (approvalSpan != null) {
+            Instant now = Instant.now();
+            observability.updateSpan(approvalSpan.ended(now, Span.Status.OK, Map.of(
+                    "approval.decision", decided.status().name(),
+                    "approval.decided_by", actor,
+                    "approval.wait_ms", Math.max(0,
+                            Duration.between(approvalSpan.startAt(), now).toMillis()))));
+        }
         Run run = store.findById(decided.runId()).orElse(null);
         if (run != null && run.state() == RunState.WAITING_APPROVAL && live.containsKey(run.id())) {
             store.update(run.withState(RunState.RUNNING));
@@ -274,11 +341,13 @@ public final class RunManager implements AutoCloseable {
         if (run.state() == RunState.QUEUED) {
             Run killed = run.finished(RunState.KILLED, null, "killed before it started", Instant.now());
             store.update(killed);
+            closeTrace(killed);
             return killed;
         }
         Run killed = run.finished(RunState.KILLED, null,
                 "killed; no live process was owned by this control plane", Instant.now());
         store.update(killed);
+        closeTrace(killed);
         return killed;
     }
 
@@ -356,10 +425,86 @@ public final class RunManager implements AutoCloseable {
     private void finish(Run run, RunState terminal, Integer exitCode, String reason) {
         Run done = run.finished(terminal, exitCode, reason, Instant.now());
         store.update(done);
+        closeTrace(done);
         store.appendAudit(done.id(), done.principal(), "run.finished",
                 "{\"state\":\"" + terminal + "\",\"exitCode\":" + exitCode
                         + ",\"reason\":" + json(reason == null ? "" : reason)
                         + ",\"usage\":" + json(done.usage()) + "}");
+        for (java.util.function.Consumer<Run> listener : finishListeners) {
+            try {
+                listener.accept(done);
+            } catch (RuntimeException e) {
+                store.appendAudit(done.id(), "control-plane", "finish_listener.failed",
+                        "{\"reason\":" + json(String.valueOf(e.getMessage())) + "}");
+            }
+        }
+    }
+
+    // ---- Traces (M3): one trace per run, OTel-shaped spans in SQLite ----
+
+    private void startTrace(AgentManifest manifest, Run queued,
+                            PolicyEngine.Admission admission, List<String> secretNames) {
+        Instant now = Instant.now();
+        Span root = new Span(Span.traceIdFor(queued.id()), Span.newSpanId(), null, queued.id(),
+                "run " + manifest.id(), Span.Kind.INTERNAL, now, null, Span.Status.UNSET,
+                Map.of("agent.id", manifest.id(), "agent.shape", manifest.shape().yamlName(),
+                        "agent.principal", manifest.principal(),
+                        "run.initiated_by", queued.initiatedBy(),
+                        "run.id", queued.id()));
+        observability.insertSpan(root);
+        rootSpans.put(queued.id(), root);
+        observability.insertSpan(new Span(root.traceId(), Span.newSpanId(), root.spanId(), queued.id(),
+                "policy.admission", Span.Kind.INTERNAL, now, now, Span.Status.OK,
+                Map.of("policy.decision", "ALLOW",
+                        "policy.grants", String.join(",", admission.grants()),
+                        "secrets.requested", String.join(",", secretNames))));
+    }
+
+    private Span childSpan(String runId, String name, Span.Kind kind, Instant start,
+                           Map<String, Object> attributes, Redactor redactor) {
+        Span root = rootSpans.get(runId);
+        Span span = new Span(Span.traceIdFor(runId), Span.newSpanId(),
+                root == null ? null : root.spanId(), runId, name, kind, start, null,
+                Span.Status.UNSET, redactAttributes(attributes, redactor));
+        observability.insertSpan(span);
+        return span;
+    }
+
+    private void instantSpan(String runId, String name, Span.Status status,
+                             Map<String, Object> attributes, Redactor redactor) {
+        Instant now = Instant.now();
+        Span span = childSpan(runId, name, Span.Kind.INTERNAL, now, attributes, redactor);
+        observability.updateSpan(span.ended(now, status, Map.of()));
+    }
+
+    private static Map<String, Object> redactAttributes(Map<String, Object> attributes, Redactor redactor) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        attributes.forEach((key, value) -> out.put(key,
+                value instanceof String text ? redactor.redact(text) : value));
+        return out;
+    }
+
+    /** Close any open tool spans and the root span; export if configured. */
+    private void closeTrace(Run done) {
+        Instant now = Instant.now();
+        java.util.Deque<Span> open = toolSpans.remove(done.id());
+        if (open != null) {
+            open.forEach(span -> observability.updateSpan(span.ended(now, Span.Status.UNSET,
+                    Map.of("tool.outcome", "run ended before tool_result"))));
+        }
+        turnCounts.remove(done.id());
+        Span root = rootSpans.remove(done.id());
+        if (root != null) {
+            observability.updateSpan(root.ended(now,
+                    done.state() == RunState.SUCCEEDED ? Span.Status.OK : Span.Status.ERROR,
+                    Map.of("run.state", done.state().name(),
+                            "run.exit_code", done.exitCode() == null ? -1 : done.exitCode(),
+                            "gen_ai.usage.total_tokens", done.usage().tokens(),
+                            "run.turns", done.usage().turns(),
+                            "run.tool_calls", done.usage().toolCalls(),
+                            "run.estimated_usd", done.usage().estimatedUsd())));
+        }
+        otlp.export(observability.spansForRun(done.id()));
     }
 
     /** Wall-clock budget enforcement for runs that emit no events (Tier-0). */
@@ -376,6 +521,9 @@ public final class RunManager implements AutoCloseable {
                 if (breach != null && budgetBreaches.putIfAbsent(runId, breach) == null) {
                     store.appendAudit(runId, "control-plane", "budget.breached",
                             "{\"reason\":" + json(breach) + "}");
+                    instantSpan(runId, "policy.budget", Span.Status.ERROR,
+                            Map.of("policy.decision", "DENY", "policy.reason", breach),
+                            redactorFor(runId));
                     process.kill();
                     return;
                 }
@@ -408,6 +556,18 @@ public final class RunManager implements AutoCloseable {
         if (!secretNames.isEmpty()) {
             store.appendAudit(run.id(), "control-plane", "secrets.injected",
                     "{\"names\":" + json(secretNames) + "}");
+        }
+        // Promoted model (M3 eval gate): if a model version is approved for
+        // this agent and the operator's environment does not already choose
+        // one, the approved model is what runs. Operator env always wins.
+        if (manifest.modelEnv() != null && !env.containsKey(manifest.modelEnv())) {
+            observability.approvedModel(manifest.id()).ifPresent(approved -> {
+                env.put(manifest.modelEnv(), approved.model());
+                store.appendAudit(run.id(), "control-plane", "model.approved_applied",
+                        "{\"model\":" + json(approved.model())
+                                + ",\"eval\":" + json(approved.evalId() == null ? "" : approved.evalId())
+                                + ",\"env\":" + json(manifest.modelEnv()) + "}");
+            });
         }
         // Tier-1 protocol: opt-in, set only by the plane. Standalone CLI
         // runs have none of this and behave exactly as before M2.
@@ -462,6 +622,9 @@ public final class RunManager implements AutoCloseable {
         }
         switch (type) {
             case "turn", "usage" -> {
+                if (type.equals("turn")) {
+                    modelSpan(manifest, runId, redactor, event);
+                }
                 Run.Usage usage = run.usage().plus(
                         event.path("turns").asLong(type.equals("turn") ? 1 : 0),
                         event.path("tokens").asLong(0),
@@ -476,6 +639,13 @@ public final class RunManager implements AutoCloseable {
                 PolicyEngine.Verdict verdict = policy.toolCall(manifest, Set.copyOf(grantedTools), tool, scope);
                 Run.Usage usage = run.usage().plus(0, 0, 1, 0);
                 store.update(run.withUsage(usage));
+                Span toolSpan = childSpan(runId, "tool " + tool, Span.Kind.INTERNAL, Instant.now(),
+                        Map.of("tool.name", tool,
+                                "tool.scope", scope == null ? "" : scope,
+                                "policy.decision", verdict.decision().name(),
+                                "policy.reason", verdict.reason()), redactor);
+                toolSpans.computeIfAbsent(runId, k -> new java.util.concurrent.ConcurrentLinkedDeque<>())
+                        .addLast(toolSpan);
                 store.appendAudit(runId, manifest.principal(),
                         verdict.decision() == PolicyEngine.Decision.DENY ? "tool.denied" : "tool.allowed",
                         "{\"tool\":" + json(tool) + ",\"scope\":" + json(scope == null ? "" : scope)
@@ -483,9 +653,22 @@ public final class RunManager implements AutoCloseable {
                                 + json(redactor.redact(verdict.reason())) + "}");
                 checkBudget(runId);
             }
-            case "tool_result" -> store.appendAudit(runId, manifest.principal(), "tool.result",
-                    "{\"tool\":" + json(event.path("tool").asText(""))
-                            + ",\"outcome\":" + json(redactor.redact(event.path("outcome").asText(""))) + "}");
+            case "tool_result" -> {
+                String tool = event.path("tool").asText("");
+                String outcome = redactor.redact(event.path("outcome").asText(""));
+                java.util.Deque<Span> open = toolSpans.get(runId);
+                if (open != null) {
+                    open.stream().filter(span -> span.name().equals("tool " + tool)).findFirst()
+                            .ifPresent(span -> {
+                                open.remove(span);
+                                observability.updateSpan(span.ended(Instant.now(),
+                                        outcome.startsWith("denied") ? Span.Status.ERROR : Span.Status.OK,
+                                        Map.of("tool.outcome", outcome)));
+                            });
+                }
+                store.appendAudit(runId, manifest.principal(), "tool.result",
+                        "{\"tool\":" + json(tool) + ",\"outcome\":" + json(outcome) + "}");
+            }
             case "needs_approval" -> {
                 String approvalId = event.path("approvalId").asText(UUID.randomUUID().toString());
                 String action = event.path("action").asText("consequential_action");
@@ -496,6 +679,10 @@ public final class RunManager implements AutoCloseable {
                     store.appendAudit(runId, manifest.principal(), "approval.auto_denied",
                             "{\"approval\":" + json(approvalId) + ",\"action\":" + json(action)
                                     + ",\"reason\":" + json(verdict.reason()) + "}");
+                    instantSpan(runId, "approval " + action, Span.Status.ERROR,
+                            Map.of("approval.id", approvalId, "approval.action", action,
+                                    "approval.decision", "AUTO_DENIED",
+                                    "policy.reason", verdict.reason()), redactor);
                     writeDecision(runId, approvalId, false, "control-plane", verdict.reason());
                     return;
                 }
@@ -503,6 +690,10 @@ public final class RunManager implements AutoCloseable {
                         redactor.redact(event.path("summary").asText(action)),
                         redactor.redact(event.path("details").asText("")),
                         Approval.Status.PENDING, run.initiatedBy(), Instant.now(), null, null, null);
+                approvalSpans.put(approvalId, childSpan(runId, "approval " + action,
+                        Span.Kind.INTERNAL, Instant.now(),
+                        Map.of("approval.id", approvalId, "approval.action", action,
+                                "approval.summary", approval.summary()), redactor));
                 store.insertApproval(approval);
                 store.appendAudit(runId, manifest.principal(), "approval.requested",
                         "{\"approval\":" + json(approvalId) + ",\"action\":" + json(action)
@@ -519,6 +710,34 @@ public final class RunManager implements AutoCloseable {
         }
     }
 
+    /**
+     * One model turn as a CLIENT span with GenAI semantic-convention
+     * attributes. The event arrives after the call, so the adapter reports
+     * its duration; without one the span is instantaneous rather than
+     * inventing latency. Raw prompts are never recorded.
+     */
+    private void modelSpan(AgentManifest manifest, String runId, Redactor redactor, JsonNode event) {
+        Instant end = Instant.now();
+        long durationMs = Math.max(0, event.path("durationMs").asLong(0));
+        int turn = turnCounts.computeIfAbsent(runId,
+                k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();
+        Map<String, Object> attributes = new java.util.LinkedHashMap<>();
+        attributes.put("gen_ai.system", "ollama");
+        attributes.put("gen_ai.operation.name", "chat");
+        String model = event.path("model").asText("");
+        if (!model.isBlank()) {
+            attributes.put("gen_ai.request.model", model);
+            attributes.put("gen_ai.response.model", model);
+        }
+        attributes.put("gen_ai.usage.input_tokens", event.path("promptTokens").asLong(0));
+        attributes.put("gen_ai.usage.output_tokens", event.path("completionTokens").asLong(0));
+        attributes.put("gen_ai.usage.total_tokens", event.path("tokens").asLong(0));
+        attributes.put("agent.turn", turn);
+        Span span = childSpan(runId, "chat " + (model.isBlank() ? manifest.id() : model),
+                Span.Kind.CLIENT, end.minusMillis(durationMs), attributes, redactor);
+        observability.updateSpan(span.ended(end, Span.Status.OK, Map.of()));
+    }
+
     private void checkBudget(String runId) {
         Run run = store.findById(runId).orElse(null);
         if (run == null || run.state().isTerminal()) {
@@ -530,6 +749,8 @@ public final class RunManager implements AutoCloseable {
         if (breach != null && budgetBreaches.putIfAbsent(runId, breach) == null) {
             store.appendAudit(runId, "control-plane", "budget.breached",
                     "{\"reason\":" + json(breach) + ",\"usage\":" + json(run.usage()) + "}");
+            instantSpan(runId, "policy.budget", Span.Status.ERROR,
+                    Map.of("policy.decision", "DENY", "policy.reason", breach), redactorFor(runId));
             ProcessRunner.RunningProcess process = live.get(runId);
             if (process != null) {
                 process.kill();
@@ -571,5 +792,8 @@ public final class RunManager implements AutoCloseable {
     @Override
     public void close() {
         executor.shutdownNow();
+        if (ownsObservability) {
+            observability.close();
+        }
     }
 }

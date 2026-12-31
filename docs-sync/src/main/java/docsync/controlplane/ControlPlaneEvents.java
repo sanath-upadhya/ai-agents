@@ -75,9 +75,25 @@ public final class ControlPlaneEvents {
     }
 
     public void turn(long tokens) {
+        turn(null, tokens, 0, 0, 0);
+    }
+
+    /**
+     * One model turn, with what the trace needs: model name, Ollama's real
+     * prompt/completion token counts (0 when unreported) and call duration.
+     * The prompt itself is never sent.
+     */
+    public void turn(String model, long tokens, long promptTokens, long completionTokens,
+                     long durationMs) {
         ObjectNode event = event("turn");
         event.put("turns", 1);
         event.put("tokens", tokens);
+        if (model != null && !model.isBlank()) {
+            event.put("model", model);
+        }
+        event.put("promptTokens", promptTokens);
+        event.put("completionTokens", completionTokens);
+        event.put("durationMs", durationMs);
         emit(event);
     }
 

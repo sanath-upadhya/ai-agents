@@ -103,7 +103,8 @@ public final class TestWriterAgent {
             Duration took = Duration.between(start, Instant.now());
             modelTime = modelTime.plus(took);
             record(turns, reply, took);
-            events.turn(reply.totalTokens());
+            events.turn(settings.model(), reply.totalTokens(), reply.promptTokens(),
+                    reply.completionTokens(), took.toMillis());
 
             messages.add(ChatMessage.assistant(reply.content(), reply.toolCalls()));
             if (reply.toolCalls().isEmpty()) {
