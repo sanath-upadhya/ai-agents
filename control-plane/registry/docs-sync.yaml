@@ -4,7 +4,7 @@ id: docs-sync
 displayName: docs-sync
 description: Reads a code change and proposes fixes for README sections and Javadoc it made out of date.
 shape: pipeline
-tier: 0
+tier: 1
 enabled: true
 workingDirectory: docs-sync
 # {args} is replaced with the run's arguments, e.g. --sample
@@ -22,8 +22,25 @@ envAllowlist:
   - DOCS_SYNC_MODEL
   - DOCS_SYNC_MAX_CANDIDATES
   - DOCS_SYNC_MAX_EVIDENCE_CHARS
-tools: []
+secretEnv: []
+# Grants for the pipeline stages. The model has no tools; these bound what
+# the program may do. Applying edits pauses for operator approval.
+tools:
+  - name: read_repo
+    risk: read
+    scope: "repo/**"
+  - name: check_candidate
+    risk: read
+    scope: "repo/**"
+  - name: write_report
+    risk: write
+    scope: "runs/**"
+  - name: apply_edits
+    risk: write
+    scope: "repo/**"
+    approval: true
 termination: Every candidate doc block has been checked once (with one retry for refused edits) and the report and patch are written.
-# Declared for the registry; budget enforcement is M2, not M1.
 limits:
+  maxTurns: 100
   maxWallClockSeconds: 1800
+  maxToolCalls: 100

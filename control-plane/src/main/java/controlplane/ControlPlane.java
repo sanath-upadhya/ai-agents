@@ -13,12 +13,12 @@ import java.nio.file.Path;
 import java.util.Map;
 
 /**
- * Agent control plane, M1: registry + durable run state.
+ * Agent control plane: registry, durable run state, policy, approvals, budgets, audit.
  *
  * <p>Local-first and single-operator: binds localhost, stores runs in SQLite
  * under the data directory, and wraps the existing CLI agents as subprocesses.
  * It is not a chatbot, not a new agent framework, and not a hosted service —
- * approvals, policy and budgets are M2, observability and evals M3.
+ * observability and evals are M3, orchestration M4, public replay M5.
  */
 @SpringBootApplication
 public class ControlPlane {

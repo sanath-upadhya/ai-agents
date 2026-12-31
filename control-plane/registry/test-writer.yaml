@@ -4,14 +4,15 @@ id: test-writer
 displayName: test-writer
 description: Writes JUnit tests for a Java class, runs them with Maven, and fixes them until they pass.
 shape: loop
-tier: 0
+tier: 1
 enabled: true
 workingDirectory: test-writer
 # {args} is replaced with the run's arguments, e.g.
 #   sample-project com.example.shop.PriceCalculator
 command: ["mvn", "-q", "compile", "exec:java", "-Dexec.args={args}"]
 # Only these variables are passed through to the run, on top of PATH/HOME.
-# Secrets are never listed here; per-run scoped injection is M2.
+# Secrets are never listed here; declare them in secretEnv instead and they
+# are injected per run, only when the launch requests them.
 envAllowlist:
   - OLLAMA_URL
   - REVIEW_MODEL
@@ -29,20 +30,35 @@ envAllowlist:
   - TEST_WRITER_COVERAGE
   - TEST_WRITER_MVN
   - TEST_WRITER_RUN_TIMEOUT_SECONDS
+secretEnv: []
+# Grants: tool + scope + risk. Anything not declared is denied by default.
+# Sandbox writes do not pause; keeping the generated tests does.
 tools:
   - name: read_file
     risk: read
+    scope: "src/**"
   - name: list_files
     risk: read
+    scope: "src/**"
   - name: write_test_file
     risk: write
+    scope: "sandbox:test-file"
   - name: run_tests
     risk: write
+    scope: "process:mvn-test"
   - name: report_bug
     risk: write
+    scope: "sandbox:test-file"
   - name: finish
     risk: read
+    scope: "loop"
+  - name: keep_generated_tests
+    risk: write
+    scope: "runs/**"
+    approval: true
 termination: finish is accepted only when the latest saved test file has been run and passed; turn and test-run caps bound the loop.
-# Declared for the registry; budget enforcement is M2, not M1.
+# Budget caps: a run may request tighter caps, never looser.
 limits:
+  maxTurns: 60
   maxWallClockSeconds: 1800
+  maxToolCalls: 200

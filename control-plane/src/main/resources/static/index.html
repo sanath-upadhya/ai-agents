@@ -19,7 +19,7 @@
 </head>
 <body>
 <h1>Agent control plane</h1>
-<p>M1: registry and durable run state. Localhost only. Approvals, policy and budgets arrive in M2.</p>
+<p>Registry, runs, approvals, budgets and audit. Localhost only; nothing here can be reached from the network.</p>
 
 <h2>Agents</h2>
 <table>
@@ -35,11 +35,21 @@
   <span class="error" id="launch-error"></span>
 </p>
 
+<h2>Approvals</h2>
+<p id="approvals-empty">No pending approvals.</p>
+<table>
+  <thead><tr><th>Requested</th><th>Agent</th><th>Action</th><th>What it wants to do</th><th></th></tr></thead>
+  <tbody id="approvals"></tbody>
+</table>
+
 <h2>Runs</h2>
 <table>
-  <thead><tr><th>Started</th><th>Agent</th><th>State</th><th>Exit</th><th></th></tr></thead>
+  <thead><tr><th>Started</th><th>Agent</th><th>State</th><th>Usage (turns/tokens/tools)</th><th>Exit</th><th></th></tr></thead>
   <tbody id="runs"></tbody>
 </table>
+
+<h2>Run detail</h2>
+<pre id="detail">Pick a run to see its grants, budget, usage and audit trail.</pre>
 
 <h2>Log</h2>
 <pre id="log">Pick a run to watch its log.</pre>
@@ -82,12 +92,16 @@ async function loadRuns() {
   body.replaceChildren();
   for (const run of runs) {
     const row = document.createElement('tr');
-    row.append(cell(run.createdAt), cell(run.agentId), cell(run.state), cell(run.exitCode));
+    const usage = run.usage ? run.usage.turns + '/' + run.usage.tokens + '/' + run.usage.toolCalls : '';
+    row.append(cell(run.createdAt), cell(run.agentId), cell(run.state), cell(usage), cell(run.exitCode));
     const actions = document.createElement('td');
     const watch = document.createElement('button');
     watch.textContent = 'Log';
     watch.onclick = () => watchLog(run.id);
-    actions.append(watch);
+    const detail = document.createElement('button');
+    detail.textContent = 'Detail';
+    detail.onclick = () => loadDetail(run.id);
+    actions.append(watch, ' ', detail);
     if (!['SUCCEEDED', 'FAILED', 'KILLED', 'BUDGET_EXCEEDED'].includes(run.state)) {
       const kill = document.createElement('button');
       kill.textContent = 'Kill';
@@ -124,9 +138,56 @@ $('launch').onclick = async () => {
   watchLog(body.id);
 };
 
+async function loadApprovals() {
+  const approvals = await (await fetch('/api/approvals')).json();
+  const body = $('approvals');
+  body.replaceChildren();
+  $('approvals-empty').style.display = approvals.length ? 'none' : '';
+  for (const approval of approvals) {
+    const row = document.createElement('tr');
+    const what = document.createElement('td');
+    what.textContent = approval.summary + (approval.details ? ' — ' + approval.details : '');
+    row.append(cell(approval.createdAt), cell(approval.agentId), cell(approval.action), what);
+    const actions = document.createElement('td');
+    for (const decision of ['approve', 'deny']) {
+      const button = document.createElement('button');
+      button.textContent = decision === 'approve' ? 'Approve' : 'Deny';
+      button.onclick = async () => {
+        await fetch('/api/approvals/' + approval.id + '/decide', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({decision})
+        });
+        loadApprovals(); loadRuns();
+      };
+      actions.append(button, ' ');
+    }
+    row.append(actions);
+    body.append(row);
+  }
+}
+
+async function loadDetail(runId) {
+  const run = await (await fetch('/api/runs/' + runId)).json();
+  const audit = await (await fetch('/api/runs/' + runId + '/audit')).json();
+  const lines = [
+    'run ' + run.id,
+    'principal ' + run.principal + '  initiatedBy ' + run.initiatedBy + '  state ' + run.state,
+    'grants ' + (run.grants || []).join(', '),
+    'budget ' + JSON.stringify(run.budget),
+    'usage ' + JSON.stringify(run.usage),
+    '',
+    'audit (hash-chained):'
+  ];
+  for (const event of audit) {
+    lines.push(event.seq + ' ' + event.at + ' ' + event.actor + ' ' + event.type + ' ' + event.payload);
+  }
+  $('detail').textContent = lines.join('\n');
+}
+
 loadAgents();
 loadRuns();
-setInterval(loadRuns, 3000);
+loadApprovals();
+setInterval(() => { loadRuns(); loadApprovals(); }, 3000);
 </script>
 </body>
 </html>

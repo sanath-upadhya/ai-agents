@@ -95,7 +95,11 @@ public class OllamaClient implements ChatModel {
         if ("length".equals(answer.path("done_reason").asText())) {
             System.err.println("  Warning: the model hit its output limit, so this answer may be cut short.");
         }
-        return parse(answer.path("message"));
+        ModelReply reply = parse(answer.path("message"));
+        // Ollama reports real token counts at the top level; surface them so
+        // the control plane meters tokens honestly instead of estimating.
+        return new ModelReply(reply.content(), reply.thinking(),
+                answer.path("prompt_eval_count").asLong(0), answer.path("eval_count").asLong(0));
     }
 
     static ModelReply parse(JsonNode message) {

@@ -1,24 +1,31 @@
 package controlplane.runs;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
- * Tier-0 subprocess wrapper: the agent stays a CLI, the control plane launches
- * it, captures stdout/stderr to the run's log file, and can kill the whole
- * process tree. No agent changes needed — this is what {@code lab/run-all.sh}
- * does today, made operable. Tier-1 structured events are M2.
+ * Subprocess wrapper: the agent stays a CLI, the control plane launches it,
+ * streams stdout/stderr line by line to a handler, and can kill the whole
+ * process tree.
+ *
+ * <p>M1 captured output straight to the log file. M2 streams it through the
+ * run manager instead, so Tier-1 {@code CP_EVENT} lines are ingested live
+ * and every line is redacted <em>before</em> it reaches the log file — a
+ * secret an agent prints never lands on disk.
  *
  * <p>Scoped environment: the child does <em>not</em> inherit the control
- * plane's environment. It gets PATH and HOME (so {@code mvn} and Ollama
- * clients work) plus exactly the variables the manifest allowlists. Ambient
- * secrets such as GITHUB_TOKEN never reach a run by accident.
+ * plane's environment. The caller builds the exact environment (PATH/HOME,
+ * manifest allowlist, per-run injected secrets, Tier-1 protocol variables);
+ * ambient secrets such as GITHUB_TOKEN never reach a run by accident.
  */
 public final class ProcessRunner {
 
@@ -26,50 +33,53 @@ public final class ProcessRunner {
     static final Duration KILL_GRACE = Duration.ofSeconds(5);
 
     public RunningProcess start(List<String> command, Path workingDirectory,
-                                List<String> envAllowlist, Path logFile) {
+                                Map<String, String> environment, Consumer<String> lineHandler) {
         try {
-            Files.createDirectories(logFile.getParent());
             ProcessBuilder builder = new ProcessBuilder(command)
                     .directory(workingDirectory.toFile())
-                    .redirectErrorStream(true)
-                    .redirectOutput(ProcessBuilder.Redirect.appendTo(logFile.toFile()));
+                    .redirectErrorStream(true);
             Map<String, String> env = builder.environment();
             env.clear();
-            copyIfPresent(env, "PATH");
-            copyIfPresent(env, "HOME");
-            copyIfPresent(env, "JAVA_HOME");
-            copyIfPresent(env, "LANG");
-            for (String name : envAllowlist) {
-                copyIfPresent(env, name);
-            }
-            return new RunningProcess(builder.start());
+            env.putAll(environment);
+            Process process = builder.start();
+            Thread reader = new Thread(() -> {
+                try (BufferedReader in = new BufferedReader(
+                        new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = in.readLine()) != null) {
+                        lineHandler.accept(line);
+                    }
+                } catch (IOException ignored) {
+                    // Process killed; the waiter records the outcome.
+                }
+            }, "control-plane-run-output");
+            reader.setDaemon(true);
+            reader.start();
+            return new RunningProcess(process, reader);
         } catch (IOException e) {
             throw new UncheckedIOException("cannot start " + command + " in " + workingDirectory, e);
-        }
-    }
-
-    private static void copyIfPresent(Map<String, String> env, String name) {
-        String value = System.getenv(name);
-        if (value != null) {
-            env.put(name, value);
         }
     }
 
     /** A started child process and the kill switch for its whole tree. */
     public static final class RunningProcess {
         private final Process process;
+        private final Thread reader;
 
-        private RunningProcess(Process process) {
+        private RunningProcess(Process process, Thread reader) {
             this.process = process;
+            this.reader = reader;
         }
 
         public boolean isAlive() {
             return process.isAlive();
         }
 
-        /** Blocks until the process exits; returns its exit code. */
+        /** Blocks until the process exits and its output is drained; returns its exit code. */
         public int awaitExit() throws InterruptedException {
-            return process.waitFor();
+            int code = process.waitFor();
+            reader.join(TimeUnit.SECONDS.toMillis(5));
+            return code;
         }
 
         /**

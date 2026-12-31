@@ -108,6 +108,16 @@ public final class RegistryLoader {
                 throw new IllegalStateException(where + "enabled agent needs a workingDirectory");
             }
         }
+        for (String env : m.secretEnv()) {
+            if (!ENV_NAME.matcher(env).matches()) {
+                throw new IllegalStateException(where + "secretEnv entry is not an environment variable name: '" + env + "'");
+            }
+            if (m.envAllowlist().contains(env)) {
+                throw new IllegalStateException(where + "secretEnv entry '" + env
+                        + "' must not also be in envAllowlist (secrets are injected per run, never ambient)");
+            }
+        }
+        java.util.Set<String> toolNames = new java.util.HashSet<>();
         for (String env : m.envAllowlist()) {
             if (!ENV_NAME.matcher(env).matches()) {
                 throw new IllegalStateException(where + "envAllowlist entry is not an environment variable name: '" + env + "'");
@@ -117,11 +127,16 @@ public final class RegistryLoader {
             if (tool.name() == null || tool.name().isBlank() || tool.risk() == null) {
                 throw new IllegalStateException(where + "every tool needs a name and a risk class");
             }
+            if (!toolNames.add(tool.name())) {
+                throw new IllegalStateException(where + "duplicate tool grant '" + tool.name() + "'");
+            }
         }
         AgentManifest.Limits limits = m.limits();
         if (limits.maxTurns() != null && limits.maxTurns() <= 0
                 || limits.maxWallClockSeconds() != null && limits.maxWallClockSeconds() <= 0
-                || limits.maxTokens() != null && limits.maxTokens() <= 0) {
+                || limits.maxTokens() != null && limits.maxTokens() <= 0
+                || limits.maxToolCalls() != null && limits.maxToolCalls() <= 0
+                || limits.maxEstimatedUsd() != null && limits.maxEstimatedUsd() < 0) {
             throw new IllegalStateException(where + "limits must be positive when set");
         }
     }
