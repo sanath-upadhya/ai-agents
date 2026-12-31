@@ -1,0 +1,25 @@
+# Child-only agent: the lead that merges specialist findings, spawned by
+# pr-review-swarm as a child run. No standalone command.
+id: pr-review-lead
+displayName: pr-review-lead
+description: Lead agent merging and checking specialist findings into one review.
+shape: pipeline
+tier: 1
+enabled: true
+childOnly: true
+workingDirectory: pr-review-swarm
+command: []
+envAllowlist: []
+secretEnv: []
+tools:
+  - name: merge_findings
+    risk: read
+    scope: "findings/**"
+  - name: report_review
+    risk: write
+    scope: "reviews/**"
+termination: one model call per spawn; ends when the merged review is reported to the parent.
+limits:
+  maxTurns: 4
+  maxWallClockSeconds: 1200
+  maxToolCalls: 10

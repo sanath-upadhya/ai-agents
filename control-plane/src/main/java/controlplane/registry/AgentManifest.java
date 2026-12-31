@@ -37,7 +37,8 @@ public record AgentManifest(
         List<Tool> tools,
         String termination,
         Limits limits,
-        String modelEnv) {
+        String modelEnv,
+        boolean childOnly) {
 
     /** How the program actually runs, not how it is marketed. */
     public enum Shape {
@@ -129,7 +130,7 @@ public record AgentManifest(
                          boolean enabled, String workingDirectory, List<String> command,
                          List<String> envAllowlist, List<Tool> tools, String termination, Limits limits) {
         this(id, displayName, description, shape, tier, enabled, workingDirectory, command,
-                envAllowlist, List.of(), tools, termination, limits, null);
+                envAllowlist, List.of(), tools, termination, limits, null, false);
     }
 
     /** M2 constructor (with secretEnv, before modelEnv). */
@@ -138,7 +139,16 @@ public record AgentManifest(
                          List<String> envAllowlist, List<String> secretEnv, List<Tool> tools,
                          String termination, Limits limits) {
         this(id, displayName, description, shape, tier, enabled, workingDirectory, command,
-                envAllowlist, secretEnv, tools, termination, limits, null);
+                envAllowlist, secretEnv, tools, termination, limits, null, false);
+    }
+
+    /** M3 constructor (with modelEnv, before childOnly). */
+    public AgentManifest(String id, String displayName, String description, Shape shape, int tier,
+                         boolean enabled, String workingDirectory, List<String> command,
+                         List<String> envAllowlist, List<String> secretEnv, List<Tool> tools,
+                         String termination, Limits limits, String modelEnv) {
+        this(id, displayName, description, shape, tier, enabled, workingDirectory, command,
+                envAllowlist, secretEnv, tools, termination, limits, modelEnv, false);
     }
 
     /** The principal this agent runs as; each run gets its own run identity under it. */

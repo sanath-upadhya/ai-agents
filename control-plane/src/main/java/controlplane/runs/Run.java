@@ -19,7 +19,8 @@ public record Run(
         String id, String agentId, RunState state, List<String> command,
         String workingDirectory, String logPath, Integer exitCode, String failureReason,
         Instant createdAt, Instant startedAt, Instant finishedAt,
-        String principal, String initiatedBy, List<String> grants, Budget budget, Usage usage) {
+        String principal, String initiatedBy, List<String> grants, Budget budget, Usage usage,
+        String parentRunId, int depth, String role) {
 
     /** Per-run caps. Null means uncapped on that axis; local Ollama cost is 0. */
     public record Budget(Integer maxTurns, Integer maxWallClockSeconds, Long maxTokens,
@@ -38,6 +39,9 @@ public record Run(
         public Usage plus(long dTurns, long dTokens, long dToolCalls, double dUsd) {
             return new Usage(turns + dTurns, tokens + dTokens, toolCalls + dToolCalls, estimatedUsd + dUsd);
         }
+        public Usage plus(Usage other) {
+            return plus(other.turns, other.tokens, other.toolCalls, other.estimatedUsd);
+        }
     }
 
     public Run {
@@ -54,7 +58,22 @@ public record Run(
                String workingDirectory, String logPath, Integer exitCode, String failureReason,
                Instant createdAt, Instant startedAt, Instant finishedAt) {
         this(id, agentId, state, command, workingDirectory, logPath, exitCode, failureReason,
-                createdAt, startedAt, finishedAt, null, null, List.of(), Budget.NONE, Usage.ZERO);
+                createdAt, startedAt, finishedAt, null, null, List.of(), Budget.NONE, Usage.ZERO,
+                null, 0, null);
+    }
+
+    /** M2/M3 constructor (before the M4 run tree). */
+    public Run(String id, String agentId, RunState state, List<String> command,
+               String workingDirectory, String logPath, Integer exitCode, String failureReason,
+               Instant createdAt, Instant startedAt, Instant finishedAt,
+               String principal, String initiatedBy, List<String> grants, Budget budget, Usage usage) {
+        this(id, agentId, state, command, workingDirectory, logPath, exitCode, failureReason,
+                createdAt, startedAt, finishedAt, principal, initiatedBy, grants, budget, usage,
+                null, 0, null);
+    }
+
+    public boolean isChild() {
+        return parentRunId != null;
     }
 
     Run withState(RunState next) {
@@ -80,6 +99,6 @@ public record Run(
                      Instant started, Instant finished, Usage nextUsage) {
         return new Run(id, agentId, nextState, command, workingDirectory, logPath,
                 code, reason, createdAt, started, finished,
-                principal, initiatedBy, grants, budget, nextUsage);
+                principal, initiatedBy, grants, budget, nextUsage, parentRunId, depth, role);
     }
 }

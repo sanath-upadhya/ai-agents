@@ -100,9 +100,14 @@ public final class RegistryLoader {
         if (m.tier() != 0 && m.tier() != 1) {
             throw new IllegalStateException(where + "tier must be 0 or 1, was " + m.tier());
         }
+        if (m.childOnly() && !m.command().isEmpty()) {
+            throw new IllegalStateException(where + "childOnly agent must not declare a command"
+                    + " (it runs only as a spawned child)");
+        }
         if (m.enabled()) {
-            if (m.command().isEmpty()) {
-                throw new IllegalStateException(where + "enabled agent needs a command");
+            if (m.command().isEmpty() && !m.childOnly()) {
+                throw new IllegalStateException(where + "enabled agent needs a command"
+                        + " (or childOnly: true for a spawned child agent)");
             }
             if (m.workingDirectory() == null || m.workingDirectory().isBlank()) {
                 throw new IllegalStateException(where + "enabled agent needs a workingDirectory");

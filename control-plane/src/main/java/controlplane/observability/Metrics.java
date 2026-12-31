@@ -40,7 +40,13 @@ public record Metrics(AgentMetrics overall, Map<String, AgentMetrics> perAgent) 
             allDecisions[0] += c[0];
             allDecisions[1] += c[1];
         });
-        return new Metrics(summarize("all", runs, approvals, allDecisions), perAgent);
+        // Overall counts root runs only (M4): children are already inside
+        // their root's tree-rollup usage, so counting every run would
+        // double-count tokens and inflate the run count. Per-agent rows
+        // still include child runs under their own agent id. Callers pass
+        // root runs carrying tree-rollup usage (see RunManager.metrics()).
+        List<Run> roots = runs.stream().filter(r -> r.parentRunId() == null).toList();
+        return new Metrics(summarize("all", roots, approvals, allDecisions), perAgent);
     }
 
     private static AgentMetrics summarize(String agentId, List<Run> runs, List<Approval> approvals,

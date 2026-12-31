@@ -23,7 +23,7 @@ class RegistryLoaderTest {
         // Surefire runs with the module directory as the working directory.
         Map<String, AgentManifest> registry = loader.load(Path.of("registry"));
 
-        assertEquals(11, registry.size(), "every module in the repo is registered");
+        assertEquals(16, registry.size(), "11 modules plus 5 M4 child-only swarm agents");
         AgentManifest testWriter = registry.get("test-writer");
         assertEquals(AgentManifest.Shape.LOOP, testWriter.shape());
         assertTrue(testWriter.enabled());
@@ -42,7 +42,15 @@ class RegistryLoaderTest {
                 "pipeline stages are granted; applying edits is approval-gated");
 
         long enabled = registry.values().stream().filter(AgentManifest::enabled).count();
-        assertEquals(3, enabled, "M3 enables test-writer, docs-sync and the model-eval suite");
+        assertEquals(10, enabled, "M4 enables both swarm parents and their 5 child-only agents"
+                + " on top of test-writer, docs-sync and model-eval");
+        assertEquals(AgentManifest.Shape.SWARM, registry.get("pr-review-swarm").shape());
+        assertEquals(AgentManifest.Shape.SWARM, registry.get("company-research-swarm").shape());
+        assertTrue(registry.get("pr-review-specialist").command().isEmpty(),
+                "specialists are child-only: spawned by the parent, never launched directly");
+        assertTrue(registry.get("pr-review-swarm").tools().stream()
+                .anyMatch(t -> t.name().equals("post_comment") && t.approval()),
+                "posting to GitHub stays approval-gated");
         assertTrue(registry.get("model-eval").enabled());
         assertEquals(AgentManifest.Shape.EVAL, registry.get("model-eval").shape());
         assertEquals("TEST_WRITER_MODEL", testWriter.modelEnv());

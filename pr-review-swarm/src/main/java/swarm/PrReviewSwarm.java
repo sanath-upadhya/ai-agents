@@ -1,6 +1,7 @@
 package swarm;
 
 import swarm.agents.Specialist;
+import swarm.controlplane.ControlPlaneEvents;
 import swarm.diff.DiffChunker;
 import swarm.github.ChangedFile;
 import swarm.github.GitHubClient;
@@ -98,14 +99,21 @@ public class PrReviewSwarm {
         GitHubClient github = new GitHubClient(settings.githubApiUrl(), settings.githubToken());
         LocalModel specialists = new OllamaClient(settings, live);
         LocalModel lead = args.noLead() ? null : new OllamaClient(settings.forLead(), live);
-        int exit = run(args, settings, github, specialists, lead, Path.of("reviews"));
+        int exit = run(args, settings, github, specialists, lead, Path.of("reviews"),
+                ControlPlaneEvents.fromEnv());
         System.exit(exit);
     }
 
     /** The whole run, separated from main() so tests can drive it with fakes. */
     static int run(Args args, Settings settings, GitHubClient github, LocalModel specialists, LocalModel lead,
                    Path outDir) throws Exception {
+        return run(args, settings, github, specialists, lead, outDir, ControlPlaneEvents.disabled());
+    }
+
+    static int run(Args args, Settings settings, GitHubClient github, LocalModel specialists, LocalModel lead,
+                   Path outDir, ControlPlaneEvents events) throws Exception {
         System.err.println("Reading PR #" + args.number() + " from " + args.repo() + "...");
+        events.toolCall(null, "read_pull_request", "github:pr");
         PullRequest pr = github.getPullRequest(args.repo(), args.number());
         List<ChangedFile> files = github.getChangedFiles(args.repo(), args.number());
         System.err.println("\"" + pr.title() + "\" changes " + files.size() + " files.");
@@ -113,7 +121,7 @@ public class PrReviewSwarm {
         ReviewSwarm swarm = new ReviewSwarm(specialists, lead,
                 new DiffChunker(settings.maxLinesWhole(), settings.maxLinesPerChunk()),
                 args.agents(), settings.parallel(), settings.leadMaxFindings(),
-                settings.model(), settings.leadModel(), System.err::println);
+                settings.model(), settings.leadModel(), System.err::println, events);
         SwarmReview review = swarm.review(pr, files);
         String markdown = SwarmFormatter.markdown(review);
 
@@ -123,8 +131,16 @@ public class PrReviewSwarm {
         Files.createDirectories(outDir);
         String base = args.repo().replace('/', '_') + "_pr" + args.number() + "_swarm";
         Path saved = outDir.resolve(base + ".md");
-        Files.writeString(saved, markdown);
-        System.err.println("Saved a copy to " + saved);
+        // Single-owner-per-artifact: another run in this tree may already
+        // own the review file; then this run does not overwrite it.
+        if (events.claimArtifact(null, "reviews/" + base + ".md")) {
+            events.toolCall(null, "write_review_artifact", "reviews/" + base + ".md");
+            Files.writeString(saved, markdown);
+            System.err.println("Saved a copy to " + saved);
+        } else {
+            System.err.println("Not saving: reviews/" + base
+                    + ".md is already owned by another run in this tree.");
+        }
 
         String thinking = SwarmFormatter.thinkingMarkdown(review);
         if (thinking != null) {
@@ -139,9 +155,19 @@ public class PrReviewSwarm {
                 System.err.println("Not posting: the review didn't complete, so there's nothing useful to post.");
                 return 1;
             }
+            // External write: approval-gated when the control plane launched us.
+            if (!events.requestApproval(null, "post_comment",
+                    "Post swarm review to " + args.repo() + "#" + args.number(),
+                    "Verdict and findings from this run will be posted as a PR comment.")) {
+                System.err.println("Not posting: the operator did not approve posting the comment.");
+                events.done("post_comment denied");
+                return 1;
+            }
+            events.toolCall(null, "post_comment", "github:pr-comment");
             String link = github.postComment(args.repo(), args.number(), markdown);
             System.err.println("Posted the review on the PR: " + link);
         }
+        events.done(review.problems().isEmpty() ? "review complete" : "review complete with problems");
         return review.problems().isEmpty() ? 0 : 1;
     }
 

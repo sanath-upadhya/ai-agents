@@ -74,6 +74,21 @@ public final class RunStore implements AutoCloseable {
                 addColumnIfMissing(statement, "runs", "grants_json", "TEXT");
                 addColumnIfMissing(statement, "runs", "budget_json", "TEXT");
                 addColumnIfMissing(statement, "runs", "usage_json", "TEXT");
+                // M4 run tree: parent link, depth (root = 0) and the child's role
+                // label (e.g. "specialist:security:chunk 1/3"). Null parent = root.
+                addColumnIfMissing(statement, "runs", "parent_run_id", "TEXT");
+                addColumnIfMissing(statement, "runs", "depth", "INTEGER");
+                addColumnIfMissing(statement, "runs", "role", "TEXT");
+                statement.execute("CREATE INDEX IF NOT EXISTS runs_parent ON runs (parent_run_id)");
+                // M4 single-owner-per-artifact, scoped to one run tree.
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS artifact_owners (
+                            tree_root_id TEXT NOT NULL,
+                            artifact TEXT NOT NULL,
+                            owner_run_id TEXT NOT NULL,
+                            claimed_at TEXT NOT NULL,
+                            PRIMARY KEY (tree_root_id, artifact)
+                        )""");
                 statement.execute("""
                         CREATE TABLE IF NOT EXISTS approvals (
                             id TEXT PRIMARY KEY,
@@ -112,8 +127,9 @@ public final class RunStore implements AutoCloseable {
         String sql = """
                 INSERT INTO runs (id, agent_id, state, command_json, working_directory, log_path,
                                   exit_code, failure_reason, created_at, started_at, finished_at,
-                                  principal, initiated_by, grants_json, budget_json, usage_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
+                                  principal, initiated_by, grants_json, budget_json, usage_json,
+                                  parent_run_id, depth, role)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             bind(ps, run);
             ps.executeUpdate();
@@ -127,7 +143,8 @@ public final class RunStore implements AutoCloseable {
                 UPDATE runs SET agent_id = ?, state = ?, command_json = ?, working_directory = ?,
                                 log_path = ?, exit_code = ?, failure_reason = ?, created_at = ?,
                                 started_at = ?, finished_at = ?, principal = ?, initiated_by = ?,
-                                grants_json = ?, budget_json = ?, usage_json = ?
+                                grants_json = ?, budget_json = ?, usage_json = ?,
+                                parent_run_id = ?, depth = ?, role = ?
                 WHERE id = ?""";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, run.agentId());
@@ -149,7 +166,10 @@ public final class RunStore implements AutoCloseable {
             ps.setString(13, toJson(run.grants()));
             ps.setString(14, toJson(run.budget()));
             ps.setString(15, toJson(run.usage()));
-            ps.setString(16, run.id());
+            ps.setString(16, run.parentRunId());
+            ps.setInt(17, run.depth());
+            ps.setString(18, run.role());
+            ps.setString(19, run.id());
             if (ps.executeUpdate() != 1) {
                 throw new IllegalStateException("run not found for update: " + run.id());
             }
@@ -184,6 +204,84 @@ public final class RunStore implements AutoCloseable {
         } catch (SQLException e) {
             throw new IllegalStateException("cannot list runs", e);
         }
+    }
+
+    /** Direct children of a run, oldest first (spawn order). */
+    public synchronized List<Run> childrenOf(String parentRunId) {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT * FROM runs WHERE parent_run_id = ? ORDER BY created_at ASC, id ASC")) {
+            ps.setString(1, parentRunId);
+            List<Run> runs = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    runs.add(read(rs));
+                }
+            }
+            return runs;
+        } catch (SQLException e) {
+            throw new IllegalStateException("cannot list children of " + parentRunId, e);
+        }
+    }
+
+    /** One artifact claim inside a run tree. */
+    public record ArtifactClaim(String treeRootId, String artifact, String ownerRunId, Instant claimedAt) {
+    }
+
+    /**
+     * Claim {@code artifact} for {@code ownerRunId} within its tree. Returns the
+     * claim that stands afterwards: the caller's own when the claim succeeded
+     * (or was already theirs), otherwise the existing owner's — the caller
+     * compares owner ids to tell success from a denied double-claim. The
+     * primary key makes concurrent claims safe: exactly one wins.
+     */
+    public synchronized ArtifactClaim claimArtifact(String treeRootId, String artifact,
+                                                    String ownerRunId, Instant now) {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "INSERT OR IGNORE INTO artifact_owners (tree_root_id, artifact, owner_run_id, claimed_at)"
+                        + " VALUES (?, ?, ?, ?)")) {
+            ps.setString(1, treeRootId);
+            ps.setString(2, artifact);
+            ps.setString(3, ownerRunId);
+            ps.setString(4, now.toString());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException("cannot claim artifact " + artifact, e);
+        }
+        return artifactOwner(treeRootId, artifact).orElseThrow();
+    }
+
+    public synchronized Optional<ArtifactClaim> artifactOwner(String treeRootId, String artifact) {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT * FROM artifact_owners WHERE tree_root_id = ? AND artifact = ?")) {
+            ps.setString(1, treeRootId);
+            ps.setString(2, artifact);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(readClaim(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("cannot read artifact owner " + artifact, e);
+        }
+    }
+
+    public synchronized List<ArtifactClaim> artifactsForTree(String treeRootId) {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT * FROM artifact_owners WHERE tree_root_id = ? ORDER BY claimed_at ASC, artifact ASC")) {
+            ps.setString(1, treeRootId);
+            List<ArtifactClaim> claims = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    claims.add(readClaim(rs));
+                }
+            }
+            return claims;
+        } catch (SQLException e) {
+            throw new IllegalStateException("cannot list artifacts for tree " + treeRootId, e);
+        }
+    }
+
+    private ArtifactClaim readClaim(ResultSet rs) throws SQLException {
+        return new ArtifactClaim(rs.getString("tree_root_id"), rs.getString("artifact"),
+                rs.getString("owner_run_id"), Instant.parse(rs.getString("claimed_at")));
     }
 
     /**
@@ -480,7 +578,10 @@ public final class RunStore implements AutoCloseable {
                 rs.getString("budget_json") == null ? Run.Budget.NONE
                         : JSON.readValue(rs.getString("budget_json"), Run.Budget.class),
                 rs.getString("usage_json") == null ? Run.Usage.ZERO
-                        : JSON.readValue(rs.getString("usage_json"), Run.Usage.class));
+                        : JSON.readValue(rs.getString("usage_json"), Run.Usage.class),
+                rs.getString("parent_run_id"),
+                rs.getInt("depth"),
+                rs.getString("role"));
     }
 
     private static Instant parseOrNull(String value) {

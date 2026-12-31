@@ -98,7 +98,9 @@ public class OllamaClient implements LocalModel {
         }
         warnIfCutShort(answer);
         JsonNode message = answer.path("message");
-        return split(message.path("content").asText(""), message.path("thinking").asText(""));
+        return split(message.path("content").asText(""), message.path("thinking").asText(""))
+                .withTokens(answer.path("prompt_eval_count").asLong(0),
+                        answer.path("eval_count").asLong(0));
     }
 
     /**
@@ -110,6 +112,8 @@ public class OllamaClient implements LocalModel {
         StringBuilder content = new StringBuilder();
         StringBuilder thinking = new StringBuilder();
         boolean printedAny = false;
+        long promptTokens = 0;
+        long completionTokens = 0;
 
         try (Stream<String> lines = response.body()) {
             if (response.statusCode() != 200) {
@@ -138,13 +142,15 @@ public class OllamaClient implements LocalModel {
                 content.append(part.path("message").path("content").asText(""));
                 if (part.path("done").asBoolean(false)) {
                     warnIfCutShort(part);
+                    promptTokens = part.path("prompt_eval_count").asLong(0);
+                    completionTokens = part.path("eval_count").asLong(0);
                 }
             }
         }
         if (printedAny) {
             liveThinking.accept("\n--- End of thinking ---\n");
         }
-        return split(content.toString(), thinking.toString());
+        return split(content.toString(), thinking.toString()).withTokens(promptTokens, completionTokens);
     }
 
     /** Moves any inline &lt;think&gt; blocks out of the answer and into the thinking. */

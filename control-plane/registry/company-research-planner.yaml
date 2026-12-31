@@ -1,0 +1,22 @@
+# Child-only agent: splits company research into questions, spawned by
+# company-research-swarm. No standalone command.
+id: company-research-planner
+displayName: company-research-planner
+description: Planner agent splitting company research into questions.
+shape: pipeline
+tier: 1
+enabled: true
+childOnly: true
+workingDirectory: company-research-swarm
+command: []
+envAllowlist: []
+secretEnv: []
+tools:
+  - name: plan_research
+    risk: read
+    scope: "research/plan"
+termination: one model call per spawn; ends when the question plan is reported to the parent.
+limits:
+  maxTurns: 4
+  maxWallClockSeconds: 1200
+  maxToolCalls: 10

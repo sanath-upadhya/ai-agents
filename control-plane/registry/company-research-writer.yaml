@@ -1,0 +1,22 @@
+# Child-only agent: turns checked facts into research notes, spawned by
+# company-research-swarm. No standalone command.
+id: company-research-writer
+displayName: company-research-writer
+description: Writer agent turning checked facts into research notes.
+shape: pipeline
+tier: 1
+enabled: true
+childOnly: true
+workingDirectory: company-research-swarm
+command: []
+envAllowlist: []
+secretEnv: []
+tools:
+  - name: write_notes
+    risk: write
+    scope: "notes/**"
+termination: one model call per spawn; ends when notes are reported to the parent.
+limits:
+  maxTurns: 4
+  maxWallClockSeconds: 1200
+  maxToolCalls: 10
