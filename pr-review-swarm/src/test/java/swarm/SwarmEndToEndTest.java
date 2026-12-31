@@ -15,6 +15,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -75,10 +77,21 @@ class SwarmEndToEndTest {
     /** How the fake lead should answer. */
     enum LeadBehaviour { GOOD, NOT_JSON }
 
-    /** Counts how many requests the fake model was handling at the same moment. */
+    /**
+     * Counts how many requests the fake model was handling at the same moment, and lets
+     * specialist handlers rendezvous: each one waits until a second request is in flight
+     * before answering, so overlap is forced rather than left to thread scheduling.
+     * (Previously only the security handler slept, so on a loaded CI runner the other
+     * specialists could all finish before security started and no overlap was seen.)
+     * The wait is bounded: if the swarm ever runs specialists one at a time, each wait
+     * times out, the handlers still answer, and the overlap assertion fails instead of
+     * the test hanging.
+     */
     static final class Concurrency {
         final AtomicInteger now = new AtomicInteger();
         final AtomicInteger most = new AtomicInteger();
+        /** Opens for good once two requests have been in flight at the same moment. */
+        final CountDownLatch overlapped = new CountDownLatch(1);
     }
 
     /**
@@ -94,7 +107,11 @@ class SwarmEndToEndTest {
     static FakeServer fakeOllama(LeadBehaviour lead, Concurrency concurrency) throws Exception {
         return new FakeServer(req -> {
             if (concurrency != null) {
-                concurrency.most.accumulateAndGet(concurrency.now.incrementAndGet(), Math::max);
+                int inFlight = concurrency.now.incrementAndGet();
+                concurrency.most.accumulateAndGet(inFlight, Math::max);
+                if (inFlight > 1) {
+                    concurrency.overlapped.countDown();
+                }
             }
             try {
                 JsonNode body = JSON.readTree(req.body());
@@ -113,6 +130,11 @@ class SwarmEndToEndTest {
                             : speciality.contains("TEST COVERAGE") ? Specialist.TESTS
                             : Specialist.CORRECTNESS;
                     thinking = "Thinking as " + agent.key();
+                    if (concurrency != null) {
+                        // Rendezvous: don't answer until another request is in flight too.
+                        // The lead never waits here — it runs alone, after the specialists.
+                        concurrency.overlapped.await(5, TimeUnit.SECONDS);
+                    }
                     content = specialistAnswer(agent, file);
                     if (agent == Specialist.SECURITY && concurrency != null) {
                         Thread.sleep(150); // finish last, so the order of results is really tested
