@@ -330,6 +330,49 @@ starts empty and `diff.patch` is a TODO: add both by hand, then copy the
 folder into `model-eval/cases/`. Until then it is a recorded regression
 candidate, not a runnable case.
 
+## Public replay export (M5)
+
+A finished run can be exported as a self-contained, scrubbed JSON bundle
+that the website renders read-only (sanathupadhya.com/agent-control-plane/).
+This bundle is the only artifact that crosses from the localhost console to
+the public site, so it is built by allowlist and fails closed:
+
+```sh
+# After a real run finishes (see the launch commands above), export it:
+curl -s http://127.0.0.1:8090/api/runs/<id>/replay -o replay.json
+# …or use "Export replay (scrubbed JSON)" in the run detail view.
+# Demo data must be labelled in the bundle itself:
+curl -s "http://127.0.0.1:8090/api/runs/<id>/replay?sample=true" -o replay.json
+```
+
+Bundle schema version 1: `schemaVersion`, `kind`
+(`agent-control-plane-replay`), `sample` (bool), `label`, `exportedAt`,
+`run` (recursive tree: `ref`, `agentId`, `displayName`, honest `shape`,
+`role`, `depth`, `state`, `exitCode`, `failureReason`, timing as offsets
+from the root run, `grants`, `budget`, `usage`, `treeUsage`, `spans`,
+`approvals`, `events`, `children`), `artifacts`, `totals`, and a `scrub`
+record of what was excluded and checked.
+
+Never included: command argv, working directory, log path, raw log text,
+raw prompts (never recorded), secret names or values, operator identity
+(actors become `operator`; agent principals stay), and run/span/trace UUIDs
+(runs are renumbered `run-1`, `run-2`, …). Every string passes a second
+scrub pass (secret-shaped tokens, authorization headers, emails, IPs, home
+and absolute local paths, operator username/hostname), and the serialized
+bundle must then pass a deterministic scrub-check or the export is refused
+with the findings — a leak blocks publication instead of slipping through.
+The same checks run in CI as unit tests with planted secrets/paths/tokens,
+and the website repo carries `design/check-replay.py` for the committed
+bundle. [`replay/sample-replay.json`](replay/sample-replay.json) is a
+labelled sample generated through this exporter from a fake swarm tree —
+demo data, not a real run. To publish a real one: export as above, replace
+`public/agent-control-plane/replay.json` in the personal-website repo, run
+`python3 design/check-replay.py` there, and open a PR.
+
+Whether the plane itself should ever run on the VPS is decided in
+[`docs/vps-deploy-decision.md`](docs/vps-deploy-decision.md): not yet —
+the public surface is the static replay only, execution stays on the Mac.
+
 ## How it works
 
 | Piece | What it does |
@@ -343,7 +386,8 @@ candidate, not a runnable case.
 | `ObservabilityStore` | Trace spans, eval runs, approved models and promoted eval cases in the same SQLite file. |
 | `EvalService` | Eval launch/import/record, delta + gate, promotion, trace-to-case export. |
 | `OtlpExporter` | Optional OTLP/JSON export; disabled unless an endpoint is configured. |
-| `ApiController` + static UI | Agents, runs, approvals, audit, trace, metrics, evals, log and SSE log tail on localhost. |
+| `ReplayExporter` + `Scrubber` | M5 public replay bundle: allowlisted, scrubbed, fail-closed export of a finished run tree. |
+| `ApiController` + static UI | Agents, runs, approvals, audit, trace, metrics, evals, replay export, log and SSE log tail on localhost. |
 
 Run states: `QUEUED → RUNNING → (WAITING_APPROVAL ⇄ RUNNING) →
 SUCCEEDED | FAILED | KILLED | BUDGET_EXCEEDED`. Every transition is
@@ -355,8 +399,9 @@ Localhost only (`127.0.0.1:8090`), single operator, no authentication —
 because there is no network exposure to authenticate against. That changes
 before any move off the Mac, not after. The control plane can launch
 processes, so treat it like a shell you own: do not port-forward it.
-Public showcase, when it comes (M5), is read-only replay of scrubbed
-traces, never public execution.
+Public showcase (M5) is read-only replay of scrubbed traces, never
+public execution; the VPS decision and its preconditions are in
+[`docs/vps-deploy-decision.md`](docs/vps-deploy-decision.md).
 
 ## CI
 

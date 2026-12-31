@@ -51,6 +51,7 @@
 <h2>Run detail</h2>
 <pre id="detail">Pick a run to see its grants, budget, usage, trace timeline and audit trail.</pre>
 <p><button id="promote-trace" disabled>Promote trace to eval case</button>
+<button id="export-replay" disabled>Export replay (scrubbed JSON)</button>
 <span id="promote-trace-result"></span></p>
 
 <h2>Metrics</h2>
@@ -202,6 +203,7 @@ let detailRunId = null;
 async function loadDetail(runId) {
   detailRunId = runId;
   $('promote-trace').disabled = false;
+  $('export-replay').disabled = false;
   $('promote-trace-result').textContent = '';
   const run = await (await fetch('/api/runs/' + runId)).json();
   const audit = await (await fetch('/api/runs/' + runId + '/audit')).json();
@@ -327,6 +329,24 @@ $('promote-trace').onclick = async () => {
     ? 'Eval case ' + body.id + ' exported to ' + body.exportDir
       + ' — add diff.patch and the case.json answer key before use.'
     : (body.error || response.status);
+};
+
+$('export-replay').onclick = async () => {
+  if (!detailRunId) return;
+  const response = await fetch('/api/runs/' + detailRunId + '/replay');
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    $('promote-trace-result').textContent = body.error || response.status;
+    return;
+  }
+  const blob = await response.blob();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'replay-' + detailRunId + '.json';
+  link.click();
+  URL.revokeObjectURL(link.href);
+  $('promote-trace-result').textContent =
+    'Scrubbed replay downloaded — safe to publish on the website replay page.';
 };
 
 loadAgents();

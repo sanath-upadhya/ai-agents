@@ -9,6 +9,8 @@ import controlplane.observability.Span;
 import controlplane.policy.PolicyEngine;
 import controlplane.policy.Redactor;
 import controlplane.registry.AgentManifest;
+import controlplane.replay.ReplayExporter;
+import controlplane.replay.Scrubber;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -259,6 +261,53 @@ public final class RunManager implements AutoCloseable {
             current = parent;
         }
         return current;
+    }
+
+    /**
+     * M5 public replay bundle for a finished run tree, as scrubbed JSON.
+     * Fails closed: a non-terminal root or any scrub-check finding throws.
+     * {@code sample} must be true for demo/fake data so the public page can
+     * label it as such; real exports pass false.
+     */
+    public String replayBundle(String runId, boolean sample, String label) {
+        RunTree tree = tree(runId);
+        List<Run> members = new ArrayList<>();
+        collectMembers(tree, members);
+        Map<String, List<Span>> spans = new HashMap<>();
+        Map<String, List<AuditEvent>> audit = new HashMap<>();
+        Map<String, List<Approval>> approvals = new HashMap<>();
+        for (Run member : members) {
+            spans.put(member.id(), observability.spansForRun(member.id()));
+            audit.put(member.id(), store.auditForRun(member.id(), 1000));
+            approvals.put(member.id(), new ArrayList<>());
+        }
+        for (Approval approval : store.listApprovals(null, Integer.MAX_VALUE)) {
+            List<Approval> bucket = approvals.get(approval.runId());
+            if (bucket != null) {
+                bucket.add(approval);
+            }
+        }
+        List<String> privateNames = new ArrayList<>();
+        for (String candidate : List.of(
+                System.getProperty("user.name", ""),
+                envSource.apply("USER") == null ? "" : envSource.apply("USER"),
+                envSource.apply("HOSTNAME") == null ? "" : envSource.apply("HOSTNAME"))) {
+            if (!candidate.isBlank()) {
+                privateNames.add(candidate);
+            }
+        }
+        // Redact with every tree member's injected secrets, not just the root's.
+        List<String> secretValues = new ArrayList<>();
+        members.forEach(m -> secretValues.addAll(runSecrets.getOrDefault(m.id(), List.of())));
+        Scrubber scrubber = new Scrubber(new Redactor(secretValues), privateNames);
+        return new ReplayExporter(new ReplayExporter.Source(
+                tree, spans, audit, approvals, registry, scrubber,
+                sample, label, Instant.now())).exportJson();
+    }
+
+    private static void collectMembers(RunTree node, List<Run> out) {
+        out.add(node.run());
+        node.children().forEach(child -> collectMembers(child, out));
     }
 
     /** Recover runs a previous process left active. Call once at startup. */
