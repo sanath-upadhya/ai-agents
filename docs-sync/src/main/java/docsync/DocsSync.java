@@ -1,5 +1,6 @@
 package docsync;
 
+import docsync.controlplane.ControlPlaneEvents;
 import docsync.find.CandidateFinder;
 import docsync.find.ChangeAnalysis;
 import docsync.find.CodeIndex;
@@ -229,14 +230,33 @@ public final class DocsSync {
             after.put(e.getKey(), r.contains("\r\n") ? e.getValue().replace("\n", "\r\n") : e.getValue());
         }
 
+        // Control-plane gate (opt-in via env; standalone this always approves):
+        // applying the edits — writing the patch or, with --apply, the files —
+        // is the consequential step, so the operator decides first. Deny
+        // discards the edits: no patch, nothing applied, report still written.
+        ControlPlaneEvents events = ControlPlaneEvents.fromEnv();
+        boolean applyApproved = true;
+        if (events.enabled() && !after.isEmpty()) {
+            long fixedCount = outcomes.stream().filter(x -> x.status() == Outcome.Status.FIXED).count();
+            applyApproved = events.requestApproval("apply_edits",
+                    "Apply " + fixedCount + " doc fix(es) in " + repoName + "?",
+                    "Files: " + String.join(", ", after.keySet())
+                            + (o.apply() ? " (written into your files)" : " (written as a patch)")
+                            + "; deny discards the edits");
+            out.println(applyApproved
+                    ? "Control plane: applying the doc fixes (approved)."
+                    : "Control plane: operator denied applying the doc fixes; discarding them.");
+        }
+        events.done(applyApproved ? "completed" : "apply denied");
+
         Path dir = o.out().resolve(repoName + "_" + stamp());
         Files.createDirectories(dir);
-        String patch = Fixes.patch(before, after);
+        String patch = applyApproved ? Fixes.patch(before, after) : "";
         if (!patch.isEmpty()) {
             Files.writeString(dir.resolve("docs-sync.patch"), patch, StandardCharsets.UTF_8);
         }
         List<String> written = List.of();
-        if (o.apply() && !after.isEmpty()) {
+        if (o.apply() && applyApproved && !after.isEmpty()) {
             written = Fixes.apply(changes.root(), before, after);
         }
         long secs = Math.round((System.nanoTime() - t0) / 1e9);

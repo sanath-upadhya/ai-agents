@@ -1,6 +1,7 @@
 package testwriter.agent;
 
 import testwriter.Settings;
+import testwriter.controlplane.ControlPlaneEvents;
 import testwriter.llm.AssistantTurn;
 import testwriter.llm.ChatMessage;
 import testwriter.llm.ChatModel;
@@ -40,14 +41,21 @@ public final class TestWriterAgent {
     private final TestRunner runner;
     private final Consumer<String> log;
     private final boolean showThinking;
+    private final ControlPlaneEvents events;
     private final StringBuilder transcript = new StringBuilder();
 
     public TestWriterAgent(Settings settings, ChatModel model, TestRunner runner, Consumer<String> log, boolean showThinking) {
+        this(settings, model, runner, log, showThinking, ControlPlaneEvents.fromEnv());
+    }
+
+    TestWriterAgent(Settings settings, ChatModel model, TestRunner runner, Consumer<String> log,
+                    boolean showThinking, ControlPlaneEvents events) {
         this.settings = settings;
         this.model = model;
         this.runner = runner;
         this.log = log;
         this.showThinking = showThinking;
+        this.events = events;
     }
 
     /** Everything that happened, step by step, including the model's thinking. Written to transcript.md. */
@@ -95,12 +103,13 @@ public final class TestWriterAgent {
             Duration took = Duration.between(start, Instant.now());
             modelTime = modelTime.plus(took);
             record(turns, reply, took);
+            events.turn(reply.totalTokens());
 
             messages.add(ChatMessage.assistant(reply.content(), reply.toolCalls()));
             if (reply.toolCalls().isEmpty()) {
                 if (JavaText.hasFencedClass(reply.content())) {
                     // A model that pastes the file into its reply instead of calling the tool: take the file.
-                    String result = tools.execute(new ToolCall("write_test_file",
+                    String result = executeTool(tools, new ToolCall("write_test_file",
                             com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode().put("content", reply.content())));
                     log.accept("  Turn " + turns + ": wrote the file in its reply (treated as write_test_file) → " + firstLine(result));
                     messages.add(ChatMessage.user("(The program took the Java code in your reply as a write_test_file call.) "
@@ -113,7 +122,7 @@ public final class TestWriterAgent {
                 continue;
             }
             for (ToolCall call : reply.toolCalls()) {
-                String result = tools.execute(call);
+                String result = executeTool(tools, call);
                 messages.add(ChatMessage.tool(call.name(), result));
                 log.accept("  Turn " + turns + ": " + describe(call) + " → " + (call.name().equals("read_file") && result.startsWith("1: ")
                         ? result.lines().count() + " lines" : firstLine(result)));
@@ -159,6 +168,25 @@ public final class TestWriterAgent {
         return new AgentResult(status, tools.finished(), tools.summary(), tools.currentSource(), tools.runs(),
                 tools.versionCount(), tools.rejectedWrites(), tools.bugReports(), tools.removedTests(), turns,
                 modelTime, problem, changed);
+    }
+
+    /**
+     * One tool call through the control-plane seam: emit the call, refuse
+     * tools this run was not granted (default-deny; the denial is the tool
+     * result and the loop continues), otherwise execute and emit the outcome.
+     * Standalone, {@code granted} is always true and nothing is emitted.
+     */
+    private String executeTool(Toolbox tools, ToolCall call) {
+        events.toolCall(call.name(), null);
+        if (!events.granted(call.name())) {
+            String denial = "Denied by the control plane: tool '" + call.name()
+                    + "' was not granted to this run. Use a granted tool instead.";
+            events.toolResult(call.name(), "denied: not granted");
+            return denial;
+        }
+        String result = tools.execute(call);
+        events.toolResult(call.name(), firstLine(result));
+        return result;
     }
 
     private void record(int turn, AssistantTurn reply, Duration took) {

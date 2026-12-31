@@ -27,16 +27,22 @@ class RegistryLoaderTest {
         AgentManifest testWriter = registry.get("test-writer");
         assertEquals(AgentManifest.Shape.LOOP, testWriter.shape());
         assertTrue(testWriter.enabled());
-        assertEquals(6, testWriter.tools().size());
+        assertEquals(7, testWriter.tools().size(), "6 model tools plus the keep_generated_tests gate");
+        assertEquals(1, testWriter.tier(), "Tier-1 events from M2");
+        assertTrue(testWriter.tools().stream()
+                .anyMatch(t -> t.name().equals("keep_generated_tests") && t.approval()));
 
         AgentManifest docsSync = registry.get("docs-sync");
         assertEquals(AgentManifest.Shape.PIPELINE, docsSync.shape(),
                 "docs-sync is a pipeline, not an agent, and the registry says so");
         assertTrue(docsSync.enabled());
-        assertTrue(docsSync.tools().isEmpty(), "the docs-sync model has no tools");
+        assertEquals(1, docsSync.tier());
+        assertTrue(docsSync.tools().stream()
+                        .anyMatch(t -> t.name().equals("apply_edits") && t.approval()),
+                "pipeline stages are granted; applying edits is approval-gated");
 
         long enabled = registry.values().stream().filter(AgentManifest::enabled).count();
-        assertEquals(2, enabled, "M1 wraps exactly test-writer and docs-sync");
+        assertEquals(2, enabled, "M2 wraps exactly test-writer and docs-sync");
         assertFalse(registry.get("mongo-mcp-server").enabled());
         assertEquals(AgentManifest.Shape.MCP_SERVER, registry.get("mongo-mcp-server").shape());
     }

@@ -1,6 +1,7 @@
 package testwriter;
 
 import testwriter.agent.AgentResult;
+import testwriter.controlplane.ControlPlaneEvents;
 import testwriter.agent.TestWriterAgent;
 import testwriter.llm.OllamaClient;
 import testwriter.project.Sandbox;
@@ -99,8 +100,27 @@ public final class TestWriter {
                 new MavenTestRunner(settings), System.out::println, showThinking);
         AgentResult result = agent.run(sandbox, target);
 
+        // Control-plane gate (opt-in via env; standalone this always approves):
+        // keeping the generated tests is the consequential step, so the
+        // operator decides before the test file is saved or applied. Deny
+        // discards the generated test; report and transcript still record
+        // what happened, and the exit code says the tests were not kept.
+        ControlPlaneEvents events = ControlPlaneEvents.fromEnv();
+        boolean keepApproved = true;
+        if (events.enabled() && result.finalSource() != null
+                && result.status() == AgentResult.Status.PASSED) {
+            keepApproved = events.requestApproval("keep_generated_tests",
+                    "Keep the generated tests for " + target.qualifiedName() + "?",
+                    result.summary() + " (" + result.runs().size() + " test runs, "
+                            + result.turns() + " turns; deny discards the generated test file)");
+            System.out.println(keepApproved
+                    ? "Control plane: keeping the generated tests (approved)."
+                    : "Control plane: operator denied keeping the generated tests; discarding them.");
+        }
+        events.done(result.status() + (keepApproved ? "" : " (keep denied)"));
+
         Path savedTest = runDir.resolve(target.testSimpleName() + ".java");
-        if (result.finalSource() != null) {
+        if (result.finalSource() != null && keepApproved) {
             Files.writeString(savedTest, result.finalSource(), StandardCharsets.UTF_8);
         }
         String report = ReportWriter.markdown(result, target, settings.model(), savedTest.toString());
@@ -112,7 +132,9 @@ public final class TestWriter {
         System.out.println("Report, transcript (with the model's thinking) and test file saved in " + runDir);
 
         if (apply) {
-            if (result.status() != AgentResult.Status.PASSED) {
+            if (!keepApproved) {
+                System.out.println("Not copied into your project, because keeping the tests was denied.");
+            } else if (result.status() != AgentResult.Status.PASSED) {
                 System.out.println("Not copied into your project, because the tests aren't passing.");
             } else {
                 Path dest = project.resolve(target.testPath());
@@ -125,7 +147,7 @@ public final class TestWriter {
                 }
             }
         }
-        return result.status() == AgentResult.Status.PASSED ? 0 : 1;
+        return result.status() == AgentResult.Status.PASSED && keepApproved ? 0 : 1;
     }
 
     /** Returns why the project can't be used, or null if it's fine. */

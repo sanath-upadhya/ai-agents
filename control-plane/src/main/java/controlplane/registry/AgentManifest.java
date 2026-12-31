@@ -12,9 +12,10 @@ import java.util.List;
  * {@code docs-sync} is a {@link Shape#PIPELINE} whose model has no tools. The
  * control plane wraps agents as they are; it does not relabel a pipeline an agent.
  *
- * <p>M1 reads {@code command}, {@code workingDirectory} and {@code envAllowlist}
- * to launch a run. {@code tools} and {@code limits} are declared now so the
- * registry is complete, but grants, approvals and budget enforcement are M2.
+ * <p>M2 enforces what M1 declared: {@code tools} are the agent's grants
+ * (tool + scope + risk, default-deny), {@code limits} are its budget caps,
+ * and {@code secretEnv} names the only secret variables a run may request
+ * for scoped injection. Secret <em>values</em> never appear in a manifest.
  */
 @JsonIgnoreProperties(ignoreUnknown = false)
 public record AgentManifest(
@@ -27,6 +28,7 @@ public record AgentManifest(
         String workingDirectory,
         List<String> command,
         List<String> envAllowlist,
+        List<String> secretEnv,
         List<Tool> tools,
         String termination,
         Limits limits) {
@@ -54,9 +56,29 @@ public record AgentManifest(
         }
     }
 
-    /** A tool the agent declares, with the risk class policy will use in M2. */
+    /**
+     * A grant: one tool the agent may use, the scope it may use it on, and
+     * its risk class. Anything not declared here is denied by default.
+     * {@code approval} marks consequential actions that must pause for the
+     * operator even though they are in grant; external/destructive risk
+     * always requires approval regardless of this flag.
+     */
     @JsonIgnoreProperties(ignoreUnknown = false)
-    public record Tool(String name, Risk risk) {
+    public record Tool(String name, Risk risk, String scope, boolean approval) {
+
+        public Tool(String name, Risk risk) {
+            this(name, risk, null, false);
+        }
+
+        public Tool {
+            scope = scope == null || scope.isBlank() ? "**" : scope;
+        }
+
+        /** Grant identity as recorded on a run, e.g. {@code read_file:src/**}. */
+        public String grant() {
+            return name + ":" + scope;
+        }
+
         public enum Risk {
             READ, WRITE, EXTERNAL, DESTRUCTIVE;
 
@@ -78,16 +100,35 @@ public record AgentManifest(
         }
     }
 
-    /** Declared default limits. Recorded in M1, enforced from M2. */
+    /** Budget caps. A run may request tighter caps, never looser than these. */
     @JsonIgnoreProperties(ignoreUnknown = false)
-    public record Limits(Integer maxTurns, Integer maxWallClockSeconds, Long maxTokens) {
+    public record Limits(Integer maxTurns, Integer maxWallClockSeconds, Long maxTokens,
+                         Integer maxToolCalls, Double maxEstimatedUsd) {
+
+        public Limits(Integer maxTurns, Integer maxWallClockSeconds, Long maxTokens) {
+            this(maxTurns, maxWallClockSeconds, maxTokens, null, null);
+        }
     }
 
     public AgentManifest {
         command = command == null ? List.of() : List.copyOf(command);
         envAllowlist = envAllowlist == null ? List.of() : List.copyOf(envAllowlist);
+        secretEnv = secretEnv == null ? List.of() : List.copyOf(secretEnv);
         tools = tools == null ? List.of() : List.copyOf(tools);
         limits = limits == null ? new Limits(null, null, null) : limits;
+    }
+
+    /** M1 constructor, kept for tests and stub manifests. */
+    public AgentManifest(String id, String displayName, String description, Shape shape, int tier,
+                         boolean enabled, String workingDirectory, List<String> command,
+                         List<String> envAllowlist, List<Tool> tools, String termination, Limits limits) {
+        this(id, displayName, description, shape, tier, enabled, workingDirectory, command,
+                envAllowlist, List.of(), tools, termination, limits);
+    }
+
+    /** The principal this agent runs as; each run gets its own run identity under it. */
+    public String principal() {
+        return "agent:" + id;
     }
 
     /**

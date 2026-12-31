@@ -1,5 +1,6 @@
 package docsync.fix;
 
+import docsync.controlplane.ControlPlaneEvents;
 import docsync.find.Candidate;
 import docsync.find.ChangeAnalysis;
 import docsync.find.MarkdownSections;
@@ -26,13 +27,28 @@ public class Fixer {
     private final String compared;
     private final List<String> changedFiles;
     private final Consumer<String> log;
+    private final ControlPlaneEvents events;
 
     public Fixer(ChatModel model, ChangeAnalysis analysis, String compared, List<String> changedFiles, Consumer<String> log) {
+        this(model, analysis, compared, changedFiles, log, ControlPlaneEvents.fromEnv());
+    }
+
+    Fixer(ChatModel model, ChangeAnalysis analysis, String compared, List<String> changedFiles,
+          Consumer<String> log, ControlPlaneEvents events) {
         this.model = model;
         this.analysis = analysis;
         this.compared = compared;
         this.changedFiles = List.copyOf(changedFiles);
         this.log = log;
+        this.events = events;
+    }
+
+    /** Ask the model, metering the turn and its real token usage for the control plane. */
+    private ModelReply ask(String system, String user) throws IOException, InterruptedException {
+        events.toolCall("check_candidate", null);
+        ModelReply reply = model.ask(system, user);
+        events.turn(reply.totalTokens());
+        return reply;
     }
 
     /**
@@ -61,11 +77,11 @@ public class Fixer {
         String user = Prompts.user(c, block, analysis, compared, changedFiles);
         StringBuilder thinking = new StringBuilder();
         try {
-            ModelReply reply = model.ask(Prompts.SYSTEM, user);
+            ModelReply reply = ask(Prompts.SYSTEM, user);
             thinking.append(reply.thinking());
             Optional<Verdict> verdict = ReplyParser.parse(reply.content());
             if (verdict.isEmpty()) {
-                reply = model.ask(Prompts.SYSTEM, Prompts.retryUnreadable(user, reply.content()));
+                reply = ask(Prompts.SYSTEM, Prompts.retryUnreadable(user, reply.content()));
                 appendThinking(thinking, reply.thinking());
                 verdict = ReplyParser.parse(reply.content());
             }
@@ -90,7 +106,7 @@ public class Fixer {
             List<String> refused = new ArrayList<>(r.refused());
             if (!r.refused().isEmpty()) {
                 // One more try, with the reasons. The second answer replaces the first.
-                ModelReply again = model.ask(Prompts.SYSTEM, Prompts.retryRefused(user, reply.content(), r.refused()));
+                ModelReply again = ask(Prompts.SYSTEM, Prompts.retryRefused(user, reply.content(), r.refused()));
                 appendThinking(thinking, again.thinking());
                 Optional<Verdict> v2 = ReplyParser.parse(again.content());
                 if (v2.isPresent() && v2.get().stale() && !v2.get().edits().isEmpty()) {

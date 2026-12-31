@@ -4,9 +4,11 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * The run state machine. M1 enters QUEUED, RUNNING and the terminal states;
- * WAITING_APPROVAL and BUDGET_EXCEEDED are defined now so M2 (policy,
- * approvals, budgets) does not have to migrate stored runs to add them.
+ * The run state machine. M2 enters WAITING_APPROVAL while a run is paused
+ * for an operator decision and BUDGET_EXCEEDED when a cap stops it. A run
+ * waiting for approval can still be killed, breach its wall-clock budget,
+ * or exit on its own (approval timeout), so every terminal state is
+ * reachable from WAITING_APPROVAL.
  */
 public enum RunState {
     QUEUED,
@@ -18,9 +20,9 @@ public enum RunState {
     BUDGET_EXCEEDED;
 
     private static final java.util.Map<RunState, Set<RunState>> ALLOWED = java.util.Map.of(
-            QUEUED, EnumSet.of(RUNNING, FAILED, KILLED),
+            QUEUED, EnumSet.of(RUNNING, FAILED, KILLED, BUDGET_EXCEEDED),
             RUNNING, EnumSet.of(WAITING_APPROVAL, SUCCEEDED, FAILED, KILLED, BUDGET_EXCEEDED),
-            WAITING_APPROVAL, EnumSet.of(RUNNING, FAILED, KILLED),
+            WAITING_APPROVAL, EnumSet.of(RUNNING, SUCCEEDED, FAILED, KILLED, BUDGET_EXCEEDED),
             SUCCEEDED, EnumSet.noneOf(RunState.class),
             FAILED, EnumSet.noneOf(RunState.class),
             KILLED, EnumSet.noneOf(RunState.class),
