@@ -16,6 +16,11 @@ import java.util.List;
  * (tool + scope + risk, default-deny), {@code limits} are its budget caps,
  * and {@code secretEnv} names the only secret variables a run may request
  * for scoped injection. Secret <em>values</em> never appear in a manifest.
+ *
+ * <p>M3 adds {@code modelEnv}: the environment variable this agent reads its
+ * model name from (e.g. {@code TEST_WRITER_MODEL}). When a model version has
+ * been promoted for the agent through the eval gate, the plane sets this
+ * variable for the run unless the operator's environment already sets it.
  */
 @JsonIgnoreProperties(ignoreUnknown = false)
 public record AgentManifest(
@@ -31,7 +36,8 @@ public record AgentManifest(
         List<String> secretEnv,
         List<Tool> tools,
         String termination,
-        Limits limits) {
+        Limits limits,
+        String modelEnv) {
 
     /** How the program actually runs, not how it is marketed. */
     public enum Shape {
@@ -123,7 +129,16 @@ public record AgentManifest(
                          boolean enabled, String workingDirectory, List<String> command,
                          List<String> envAllowlist, List<Tool> tools, String termination, Limits limits) {
         this(id, displayName, description, shape, tier, enabled, workingDirectory, command,
-                envAllowlist, List.of(), tools, termination, limits);
+                envAllowlist, List.of(), tools, termination, limits, null);
+    }
+
+    /** M2 constructor (with secretEnv, before modelEnv). */
+    public AgentManifest(String id, String displayName, String description, Shape shape, int tier,
+                         boolean enabled, String workingDirectory, List<String> command,
+                         List<String> envAllowlist, List<String> secretEnv, List<Tool> tools,
+                         String termination, Limits limits) {
+        this(id, displayName, description, shape, tier, enabled, workingDirectory, command,
+                envAllowlist, secretEnv, tools, termination, limits, null);
     }
 
     /** The principal this agent runs as; each run gets its own run identity under it. */

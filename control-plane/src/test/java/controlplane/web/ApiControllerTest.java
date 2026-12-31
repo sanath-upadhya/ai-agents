@@ -1,5 +1,6 @@
 package controlplane.web;
 
+import controlplane.evals.EvalService;
 import controlplane.registry.AgentManifest;
 import controlplane.runs.Run;
 import controlplane.runs.RunManager;
@@ -58,7 +59,9 @@ class ApiControllerTest {
         store = new RunStore(dataDir.resolve("control-plane.db"));
         manager = new RunManager(Map.of("fake-agent", fake, "stub-agent", stub),
                 store, repoRoot, dataDir);
-        mvc = MockMvcBuilders.standaloneSetup(new ApiController(manager)).build();
+        EvalService evals = new EvalService(manager, store, manager.observability(),
+                repoRoot, dataDir, EvalService.DEFAULT_MAX_F1_DROP);
+        mvc = MockMvcBuilders.standaloneSetup(new ApiController(manager, evals)).build();
     }
 
     @AfterEach
@@ -120,6 +123,52 @@ class ApiControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"agentId\":\"ghost\",\"args\":[]}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void traceMetricsAndEvalGateEndpoints() throws Exception {
+        String body = mvc.perform(post("/api/runs")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"agentId\":\"fake-agent\",\"args\":[]}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String runId = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(body).get("id").asText();
+        awaitTerminal(runId);
+
+        mvc.perform(get("/api/runs/" + runId + "/trace"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].traceId").value(runId.replace("-", "")))
+                .andExpect(jsonPath("$[?(@.name == 'run fake-agent')].status").value("OK"));
+        mvc.perform(get("/api/metrics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overall.runs").value(1))
+                .andExpect(jsonPath("$.overall.successRate").value(1.0))
+                .andExpect(jsonPath("$.perAgent.fake-agent.runs").value(1));
+
+        String evalBody = mvc.perform(post("/api/evals/record")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"agentId\":\"fake-agent\",\"model\":\"m:7b\",\"f1\":0.8}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.gate").value("PASS"))
+                .andExpect(jsonPath("$.source").value("manual"))
+                .andReturn().getResponse().getContentAsString();
+        String evalId = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(evalBody).get("id").asText();
+        mvc.perform(post("/api/evals/" + evalId + "/promote")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.model").value("m:7b"));
+        mvc.perform(get("/api/evals/approved"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].agentId").value("fake-agent"));
+        mvc.perform(post("/api/runs/" + runId + "/promote-to-eval-case")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sourceRunId").value(runId));
+        mvc.perform(get("/api/eval-cases"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].agentId").value("fake-agent"));
     }
 
     private Run awaitTerminal(String runId) throws InterruptedException {

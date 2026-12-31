@@ -1,5 +1,11 @@
 package controlplane.web;
 
+import controlplane.evals.EvalService;
+import controlplane.observability.Metrics;
+import controlplane.observability.ObservabilityStore.ApprovedModel;
+import controlplane.observability.ObservabilityStore.EvalCase;
+import controlplane.observability.ObservabilityStore.EvalRun;
+import controlplane.observability.Span;
 import controlplane.registry.AgentManifest;
 import controlplane.runs.Approval;
 import controlplane.runs.AuditEvent;
@@ -33,21 +39,25 @@ import java.util.concurrent.Executors;
  * no authentication yet because there is no network exposure to authenticate
  * against — that changes before any VPS deploy, not after. M2 adds the
  * approval queue, per-run audit trail and chain verification, and launch
- * options for grants, budget and scoped secret names (never values).
+ * options for grants, budget and scoped secret names (never values). M3
+ * adds the run trace timeline, metrics, and the eval gate (launch/import/
+ * record scores, promote a model version, promote a trace to an eval case).
  */
 @RestController
 @RequestMapping("/api")
 public final class ApiController {
 
     private final RunManager runManager;
+    private final EvalService evalService;
     private final ExecutorService logTailExecutor = Executors.newCachedThreadPool(runnable -> {
         Thread thread = new Thread(runnable, "control-plane-log-tail");
         thread.setDaemon(true);
         return thread;
     });
 
-    public ApiController(RunManager runManager) {
+    public ApiController(RunManager runManager, EvalService evalService) {
         this.runManager = runManager;
+        this.evalService = evalService;
     }
 
     public record LaunchRequest(String agentId, List<String> args, String initiatedBy,
@@ -127,6 +137,116 @@ public final class ApiController {
     @GetMapping("/audit/verify")
     public Map<String, Boolean> verifyAudit() {
         return Map.of("valid", runManager.verifyAudit());
+    }
+
+    /** The run's trace: OTel-shaped spans, oldest first. Attributes are redacted. */
+    @GetMapping("/runs/{id}/trace")
+    public List<Span> trace(@PathVariable("id") String id) {
+        run(id);
+        return runManager.trace(id);
+    }
+
+    /** Success rate, tokens/cost per run, approval wait, tool denial rate. */
+    @GetMapping("/metrics")
+    public Metrics metrics() {
+        return runManager.metrics();
+    }
+
+    public record EvalLaunchRequest(String agentId, String model, Integer runsPerCase,
+                                    String initiatedBy) {
+    }
+
+    public record EvalImportRequest(String agentId, String model, String resultsPath,
+                                    String initiatedBy) {
+    }
+
+    public record EvalRecordRequest(String agentId, String model, Double f1, Double recall,
+                                    Double precision, String initiatedBy) {
+    }
+
+    public record PromoteRequest(Boolean force, String reason, String promotedBy) {
+    }
+
+    public record PromoteTraceRequest(String title, String description, String createdBy) {
+    }
+
+    /** Eval runs, most recent first; ?agent=<id> filters. */
+    @GetMapping("/evals")
+    public List<EvalRun> evals(
+            @org.springframework.web.bind.annotation.RequestParam(value = "agent", required = false)
+            String agent) {
+        return evalService.evals(agent);
+    }
+
+    @GetMapping("/evals/{id}")
+    public EvalRun eval(@PathVariable("id") String id) {
+        return evalService.eval(id);
+    }
+
+    /** Launch model-eval for a model (needs Ollama); scores land when the run finishes. */
+    @PostMapping("/evals/launch")
+    public ResponseEntity<EvalRun> launchEval(@RequestBody EvalLaunchRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("agentId and model are required");
+        }
+        EvalRun eval = evalService.launch(request.agentId(), request.model(),
+                request.runsPerCase() == null ? 1 : request.runsPerCase(), request.initiatedBy());
+        return ResponseEntity.status(HttpStatus.CREATED).body(eval);
+    }
+
+    /** Import an existing model-eval results.json from inside the repo/data dir. */
+    @PostMapping("/evals/import")
+    public ResponseEntity<EvalRun> importEval(@RequestBody EvalImportRequest request) {
+        if (request == null || request.resultsPath() == null) {
+            throw new IllegalArgumentException("agentId, model and resultsPath are required");
+        }
+        EvalRun eval = evalService.importResults(request.agentId(), request.model(),
+                request.resultsPath(), request.initiatedBy());
+        return ResponseEntity.status(HttpStatus.CREATED).body(eval);
+    }
+
+    /** Record scores directly; source is labelled manual, never disguised. */
+    @PostMapping("/evals/record")
+    public ResponseEntity<EvalRun> recordEval(@RequestBody EvalRecordRequest request) {
+        if (request == null || request.f1() == null) {
+            throw new IllegalArgumentException("agentId, model and f1 are required");
+        }
+        EvalRun eval = evalService.recordManual(request.agentId(), request.model(), request.f1(),
+                request.recall(), request.precision(), request.initiatedBy());
+        return ResponseEntity.status(HttpStatus.CREATED).body(eval);
+    }
+
+    /** Promote the eval's model to the agent's approved default (gate-checked). */
+    @PostMapping("/evals/{id}/promote")
+    public ApprovedModel promote(@PathVariable("id") String id,
+                                 @RequestBody(required = false) PromoteRequest request) {
+        PromoteRequest req = request == null ? new PromoteRequest(null, null, null) : request;
+        return evalService.promote(id, Boolean.TRUE.equals(req.force()), req.reason(), req.promotedBy());
+    }
+
+    /** Approved default model per agent, as set by promotion. */
+    @GetMapping("/evals/approved")
+    public List<ApprovedModel> approvedModels() {
+        return evalService.approvedModels();
+    }
+
+    /** Promote a run's trace to a draft eval case (scrubbed; needs diff + answer key). */
+    @PostMapping("/runs/{id}/promote-to-eval-case")
+    public ResponseEntity<EvalCase> promoteTrace(@PathVariable("id") String id,
+                                                 @RequestBody(required = false) PromoteTraceRequest request) {
+        PromoteTraceRequest req = request == null ? new PromoteTraceRequest(null, null, null) : request;
+        EvalCase evalCase = evalService.promoteTrace(id, req.title(), req.description(), req.createdBy());
+        return ResponseEntity.status(HttpStatus.CREATED).body(evalCase);
+    }
+
+    @GetMapping("/eval-cases")
+    public List<EvalCase> evalCases() {
+        return evalService.evalCases();
+    }
+
+    @GetMapping("/eval-cases/{id}")
+    public EvalCase evalCase(@PathVariable("id") String id) {
+        return evalService.evalCase(id);
     }
 
     @PostMapping("/runs/{id}/kill")

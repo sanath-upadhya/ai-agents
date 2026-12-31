@@ -42,7 +42,11 @@ class RegistryLoaderTest {
                 "pipeline stages are granted; applying edits is approval-gated");
 
         long enabled = registry.values().stream().filter(AgentManifest::enabled).count();
-        assertEquals(2, enabled, "M2 wraps exactly test-writer and docs-sync");
+        assertEquals(3, enabled, "M3 enables test-writer, docs-sync and the model-eval suite");
+        assertTrue(registry.get("model-eval").enabled());
+        assertEquals(AgentManifest.Shape.EVAL, registry.get("model-eval").shape());
+        assertEquals("TEST_WRITER_MODEL", testWriter.modelEnv());
+        assertEquals("DOCS_SYNC_MODEL", docsSync.modelEnv());
         assertFalse(registry.get("mongo-mcp-server").enabled());
         assertEquals(AgentManifest.Shape.MCP_SERVER, registry.get("mongo-mcp-server").shape());
     }

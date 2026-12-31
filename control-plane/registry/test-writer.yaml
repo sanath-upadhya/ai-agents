@@ -30,6 +30,9 @@ envAllowlist:
   - TEST_WRITER_COVERAGE
   - TEST_WRITER_MVN
   - TEST_WRITER_RUN_TIMEOUT_SECONDS
+# Env var the agent reads its model from; a promoted (eval-gated) model is
+# injected here unless the operator's environment already sets it.
+modelEnv: TEST_WRITER_MODEL
 secretEnv: []
 # Grants: tool + scope + risk. Anything not declared is denied by default.
 # Sandbox writes do not pause; keeping the generated tests does.

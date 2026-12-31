@@ -1,14 +1,32 @@
-# Stub entry: registered so the registry shows the whole repo, but not
-# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+# model-eval is the eval suite: 13 planted-bug PR cases scored against a
+# model. M3 wires it as the eval gate — the plane launches it, ingests
+# results.json, and a model version is only promoted for an agent when its
+# score holds up. It measures pr-review skill; gating another agent on it
+# is a proxy, and the registry/README say so.
 id: model-eval
 displayName: model-eval
 description: Runs planted-bug cases through local models and scores their reviews.
 shape: eval
 tier: 0
-enabled: false
+enabled: true
 workingDirectory: model-eval
-command: []
-envAllowlist: []
+# {args} is replaced with the run's arguments, e.g.
+#   --models qwen3.8:27b --runs 3 --out /path/to/results
+command: ["mvn", "-q", "compile", "exec:java", "-Dexec.args={args}"]
+envAllowlist:
+  - OLLAMA_URL
+  - EVAL_MODELS
+  - EVAL_THINK
+  - EVAL_TEMPERATURE
+  - EVAL_TOP_P
+  - EVAL_TOP_K
+  - EVAL_CONTEXT_TOKENS
+  - EVAL_SEED
+  - EVAL_TIMEOUT_SECONDS
+secretEnv: []
+# No tools: it reviews planted diffs and writes results to --out. Tier 0:
+# no Tier-1 events, the plane ingests results.json when the run finishes.
 tools: []
-termination: Not launchable yet; declared here for registry completeness.
-limits: {}
+termination: exits after scoring every case for every model; results.json lands in --out.
+limits:
+  maxWallClockSeconds: 7200

@@ -19,7 +19,7 @@
 </head>
 <body>
 <h1>Agent control plane</h1>
-<p>Registry, runs, approvals, budgets and audit. Localhost only; nothing here can be reached from the network.</p>
+<p>Registry, runs, approvals, budgets, audit, traces, metrics and the eval gate. Localhost only; nothing here can be reached from the network.</p>
 
 <h2>Agents</h2>
 <table>
@@ -49,7 +49,32 @@
 </table>
 
 <h2>Run detail</h2>
-<pre id="detail">Pick a run to see its grants, budget, usage and audit trail.</pre>
+<pre id="detail">Pick a run to see its grants, budget, usage, trace timeline and audit trail.</pre>
+<p><button id="promote-trace" disabled>Promote trace to eval case</button>
+<span id="promote-trace-result"></span></p>
+
+<h2>Metrics</h2>
+<table>
+  <thead><tr><th>Agent</th><th>Runs</th><th>Success</th><th>Tokens/run</th><th>Cost/run</th>
+  <th>Avg duration</th><th>Approval wait</th><th>Tool denial</th></tr></thead>
+  <tbody id="metrics"></tbody>
+</table>
+
+<h2>Eval gate</h2>
+<p>model-eval scores a model on planted-bug PR cases; promote makes it an agent's
+approved default model. A score drop beyond the threshold blocks promotion.</p>
+<p>
+  <select id="eval-agent"></select>
+  <input type="text" id="eval-model" placeholder="model, e.g. qwen3.8:27b" style="width:14rem">
+  <button id="eval-launch">Launch eval</button>
+  <span class="error" id="eval-error"></span>
+</p>
+<p id="approved-models"></p>
+<table>
+  <thead><tr><th>When</th><th>Agent</th><th>Model</th><th>Source</th><th>Status</th>
+  <th>F1</th><th>Delta</th><th>Gate</th><th></th></tr></thead>
+  <tbody id="evals"></tbody>
+</table>
 
 <h2>Log</h2>
 <pre id="log">Pick a run to watch its log.</pre>
@@ -83,6 +108,10 @@ async function loadAgents() {
       option.textContent = agent.id + ' (' + agent.shape + ')';
       select.append(option);
     }
+    const evalOption = document.createElement('option');
+    evalOption.value = agent.id;
+    evalOption.textContent = agent.id;
+    $('eval-agent').append(evalOption);
   }
 }
 
@@ -166,9 +195,15 @@ async function loadApprovals() {
   }
 }
 
+let detailRunId = null;
+
 async function loadDetail(runId) {
+  detailRunId = runId;
+  $('promote-trace').disabled = false;
+  $('promote-trace-result').textContent = '';
   const run = await (await fetch('/api/runs/' + runId)).json();
   const audit = await (await fetch('/api/runs/' + runId + '/audit')).json();
+  const trace = await (await fetch('/api/runs/' + runId + '/trace')).json();
   const lines = [
     'run ' + run.id,
     'principal ' + run.principal + '  initiatedBy ' + run.initiatedBy + '  state ' + run.state,
@@ -176,18 +211,116 @@ async function loadDetail(runId) {
     'budget ' + JSON.stringify(run.budget),
     'usage ' + JSON.stringify(run.usage),
     '',
-    'audit (hash-chained):'
+    'trace timeline (one trace per run):'
   ];
+  const traceStart = trace.length ? Date.parse(trace[0].startAt) : 0;
+  for (const span of trace) {
+    const offset = ((Date.parse(span.startAt) - traceStart) / 1000).toFixed(2);
+    const duration = span.endAt
+      ? ((Date.parse(span.endAt) - Date.parse(span.startAt)) / 1000).toFixed(2) + 's' : 'open';
+    const attrs = Object.entries(span.attributes || {})
+      .map(([k, v]) => k + '=' + v).join(' ');
+    lines.push('  +' + offset + 's [' + duration + '] ' + span.name
+      + ' (' + span.status + ') ' + attrs);
+  }
+  lines.push('', 'audit (hash-chained):');
   for (const event of audit) {
     lines.push(event.seq + ' ' + event.at + ' ' + event.actor + ' ' + event.type + ' ' + event.payload);
   }
   $('detail').textContent = lines.join('\n');
 }
 
+function pct(value) { return value == null ? '—' : Math.round(value * 100) + '%'; }
+function num(value, digits) { return value == null ? '—' : Number(value).toFixed(digits); }
+
+async function loadMetrics() {
+  const metrics = await (await fetch('/api/metrics')).json();
+  const body = $('metrics');
+  body.replaceChildren();
+  const rows = [metrics.overall, ...Object.values(metrics.perAgent)];
+  for (const m of rows) {
+    const row = document.createElement('tr');
+    row.append(cell(m.agentId), cell(m.runs + ' (' + m.terminalRuns + ' done)'),
+      cell(pct(m.successRate)), cell(num(m.avgTokensPerRun, 0)),
+      cell(m.avgCostUsdPerRun == null ? '—' : '$' + num(m.avgCostUsdPerRun, 4)),
+      cell(m.avgDurationMs == null ? '—' : num(m.avgDurationMs / 1000, 1) + 's'),
+      cell(m.avgApprovalWaitMs == null ? '—' : num(m.avgApprovalWaitMs / 1000, 1) + 's'),
+      cell(m.toolCalls ? m.toolDenials + '/' + m.toolCalls + ' (' + pct(m.toolDenialRate) + ')' : '—'));
+    body.append(row);
+  }
+}
+
+async function loadEvals() {
+  const approved = await (await fetch('/api/evals/approved')).json();
+  $('approved-models').textContent = approved.length
+    ? 'Approved default models: ' + approved.map(a => a.agentId + ' → ' + a.model).join(', ')
+    : 'No approved default models yet — promote an eval to set one.';
+  const evals = await (await fetch('/api/evals')).json();
+  const body = $('evals');
+  body.replaceChildren();
+  for (const ev of evals) {
+    const row = document.createElement('tr');
+    row.append(cell(ev.createdAt), cell(ev.agentId), cell(ev.model), cell(ev.source),
+      cell(ev.status), cell(num(ev.f1, 3)),
+      cell(ev.deltaF1 == null ? '—' : (ev.deltaF1 >= 0 ? '+' : '') + num(ev.deltaF1, 3)),
+      cell(ev.gate || '—'));
+    const actions = document.createElement('td');
+    if (ev.status === 'FINISHED') {
+      const promote = document.createElement('button');
+      promote.textContent = 'Promote';
+      promote.title = ev.gateReason || '';
+      promote.onclick = async () => {
+        let response = await fetch('/api/evals/' + ev.id + '/promote', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'
+        });
+        if (!response.ok) {
+          const body = await response.json();
+          const reason = prompt(body.error + '\n\nForce promotion? Give a reason, or cancel:');
+          if (!reason) return;
+          response = await fetch('/api/evals/' + ev.id + '/promote', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({force: true, reason})
+          });
+          if (!response.ok) { $('eval-error').textContent = (await response.json()).error; return; }
+        }
+        $('eval-error').textContent = '';
+        loadEvals();
+      };
+      actions.append(promote);
+    }
+    row.append(actions);
+    body.append(row);
+  }
+}
+
+$('eval-launch').onclick = async () => {
+  const response = await fetch('/api/evals/launch', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({agentId: $('eval-agent').value, model: $('eval-model').value.trim()})
+  });
+  const body = await response.json();
+  $('eval-error').textContent = response.ok ? '' : (body.error || response.status);
+  if (response.ok) { loadEvals(); loadRuns(); }
+};
+
+$('promote-trace').onclick = async () => {
+  if (!detailRunId) return;
+  const response = await fetch('/api/runs/' + detailRunId + '/promote-to-eval-case', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'
+  });
+  const body = await response.json();
+  $('promote-trace-result').textContent = response.ok
+    ? 'Eval case ' + body.id + ' exported to ' + body.exportDir
+      + ' — add diff.patch and the case.json answer key before use.'
+    : (body.error || response.status);
+};
+
 loadAgents();
 loadRuns();
 loadApprovals();
-setInterval(() => { loadRuns(); loadApprovals(); }, 3000);
+loadMetrics();
+loadEvals();
+setInterval(() => { loadRuns(); loadApprovals(); loadMetrics(); loadEvals(); }, 3000);
 </script>
 </body>
 </html>
