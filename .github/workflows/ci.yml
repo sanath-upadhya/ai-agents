@@ -1,0 +1,46 @@
+# CI template for this repo. This file does nothing where it sits.
+#
+# Owner step: copy it to .github/workflows/ci.yml (GitHub web UI:
+# "Add file" -> "Create new file", name it .github/workflows/ci.yml, paste
+# this content, commit). From then on every push and pull request runs
+# `mvn -q test` in each module below. No secrets are needed: the tests use
+# fake models/scripts and never call Ollama or the network.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - pr-reviewer
+          - pr-review-swarm
+          - company-research-swarm
+          - model-eval
+          - test-writer
+          - dependency-upgrader
+          - docs-sync
+          - incident-triage
+          - codebase-qa
+          - release-notes
+          - mongo-mcp-server
+          - control-plane
+    name: test (${{ matrix.module }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Run ${{ matrix.module }} tests
+        run: mvn -q -f ${{ matrix.module }}/pom.xml test
