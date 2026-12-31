@@ -1,0 +1,29 @@
+# docs-sync is a pipeline, not an agent: the program decides where to look
+# and whether a fix is safe, the model has no tools. The registry says so.
+id: docs-sync
+displayName: docs-sync
+description: Reads a code change and proposes fixes for README sections and Javadoc it made out of date.
+shape: pipeline
+tier: 0
+enabled: true
+workingDirectory: docs-sync
+# {args} is replaced with the run's arguments, e.g. --sample
+command: ["mvn", "-q", "compile", "exec:java", "-Dexec.args={args}"]
+# Only these variables are passed through to the run, on top of PATH/HOME.
+envAllowlist:
+  - OLLAMA_URL
+  - REVIEW_MODEL
+  - REVIEW_THINK
+  - REVIEW_CONTEXT_TOKENS
+  - REVIEW_TEMPERATURE
+  - REVIEW_TOP_K
+  - REVIEW_TOP_P
+  - REVIEW_TIMEOUT_SECONDS
+  - DOCS_SYNC_MODEL
+  - DOCS_SYNC_MAX_CANDIDATES
+  - DOCS_SYNC_MAX_EVIDENCE_CHARS
+tools: []
+termination: Every candidate doc block has been checked once (with one retry for refused edits) and the report and patch are written.
+# Declared for the registry; budget enforcement is M2, not M1.
+limits:
+  maxWallClockSeconds: 1800

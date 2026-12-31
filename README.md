@@ -10,6 +10,7 @@ AI agents I'm building, one folder each.
 | [mongo-mcp-server](mongo-mcp-server/) | An MCP server in Java that gives any AI app (Claude Desktop, Claude Code, your own agents) safe, read-only tools for a MongoDB database | Launched by the AI app on your own machine, over stdio |
 | [test-writer](test-writer/) | Writes JUnit tests for a Java class, runs them with Maven and fixes them until they pass, never weakening a test to get there; flags the class as buggy when it contradicts its own Javadoc | A model on my own Mac, through Ollama |
 | [dependency-upgrader](dependency-upgrader/) | Moves a library to a new version in a Maven project, builds it, fixes what breaks round by round, and writes up the change (optionally as a draft PR) | A model on my own Mac, through Ollama |
+| [control-plane](control-plane/) | Not an agent: a local control plane that registers the agents above, launches and watches their runs, can kill them, and keeps a durable record of every run (M1: registry and run state, wrapping test-writer and docs-sync) | Your own Mac, localhost only |
 
 Each folder has its own README with setup steps and tests.
 

@@ -1,0 +1,14 @@
+# Stub entry: registered so the registry shows the whole repo, but not
+# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+id: pr-review-swarm
+displayName: pr-review-swarm
+description: Specialist reviewers fan out over a PR, then a lead agent merges their findings.
+shape: swarm
+tier: 0
+enabled: false
+workingDirectory: pr-review-swarm
+command: []
+envAllowlist: []
+tools: []
+termination: Not launchable yet; declared here for registry completeness.
+limits: {}

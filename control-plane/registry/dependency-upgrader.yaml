@@ -1,0 +1,14 @@
+# Stub entry: registered so the registry shows the whole repo, but not
+# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+id: dependency-upgrader
+displayName: dependency-upgrader
+description: Moves a library to a new version, builds, and fixes what breaks round by round.
+shape: loop
+tier: 0
+enabled: false
+workingDirectory: dependency-upgrader
+command: []
+envAllowlist: []
+tools: []
+termination: Not launchable yet; declared here for registry completeness.
+limits: {}

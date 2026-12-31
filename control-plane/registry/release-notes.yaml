@@ -1,0 +1,14 @@
+# Stub entry: registered so the registry shows the whole repo, but not
+# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+id: release-notes
+displayName: release-notes
+description: Writes release notes for a repo since a tag.
+shape: pipeline
+tier: 0
+enabled: false
+workingDirectory: release-notes
+command: []
+envAllowlist: []
+tools: []
+termination: Not launchable yet; declared here for registry completeness.
+limits: {}

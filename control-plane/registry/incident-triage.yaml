@@ -1,0 +1,14 @@
+# Stub entry: registered so the registry shows the whole repo, but not
+# launchable from the control plane yet (M1 wraps test-writer and docs-sync).
+id: incident-triage
+displayName: incident-triage
+description: Triages an incident alert against logs with tools.
+shape: loop
+tier: 0
+enabled: false
+workingDirectory: incident-triage
+command: []
+envAllowlist: []
+tools: []
+termination: Not launchable yet; declared here for registry completeness.
+limits: {}

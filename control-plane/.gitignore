@@ -1,0 +1,2 @@
+# Local run state: SQLite database and per-run logs. Never commit a run.
+data/
