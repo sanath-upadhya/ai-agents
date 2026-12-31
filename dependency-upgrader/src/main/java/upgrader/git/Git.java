@@ -1,5 +1,7 @@
 package upgrader.git;
 
+import upgrader.build.ChildEnvironment;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -23,10 +25,11 @@ public final class Git {
         List<String> command = new ArrayList<>();
         command.add("git");
         command.addAll(List.of(args));
-        Process p = new ProcessBuilder(command)
+        ProcessBuilder builder = new ProcessBuilder(command)
                 .directory(dir.toFile())
-                .redirectErrorStream(true)
-                .start();
+                .redirectErrorStream(true);
+        ChildEnvironment.scrub(builder.environment());
+        Process p = builder.start();
         p.getOutputStream().close();
         byte[] out = p.getInputStream().readAllBytes();
         if (!p.waitFor(5, TimeUnit.MINUTES)) {
